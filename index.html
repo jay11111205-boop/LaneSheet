@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The policy below blocks every network request, so this page cannot go online even by accident. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>LaneSheet</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23062a3a'/%3E%3Cpath d='M4 10h24M4 16h24M4 22h24' stroke='%23ffd02e' stroke-width='3' stroke-dasharray='6 3'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#062a3a; --paper:#fff; --water:#e3f1f4; --line:#7a98a3; --soft:#3c5a66;
+  --deep:#00566b; --flag:#ffd02e; --red:#a80f1f; --redwash:#fdeaea; --green:#0b5d34; --greenwash:#e2f4e9; --amberwash:#fff3c4;
+  --sign:"Avenir Next Condensed","Bahnschrift SemiCondensed","Bahnschrift","Arial Narrow",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{font-size:20px}
+body{margin:0;background:var(--water);color:var(--ink);font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;line-height:1.4}
+h1,h2,h3{font-family:var(--sign);font-weight:700;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:2.1rem} h2{font-size:1.5rem} h3{font-size:1.2rem}
+p{margin:.3rem 0 .8rem;max-width:68ch}
+button,input,select{font:inherit;color:inherit}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:2.8rem;padding:.4rem 1.1rem;border:2px solid var(--ink);border-radius:6px;background:var(--paper);font-weight:700;cursor:pointer;text-align:center}
+button:hover,.btn:hover{background:#d3e8ed}
+button.main{background:var(--deep);border-color:var(--deep);color:#fff}
+button.main:hover{background:var(--ink)}
+button.danger{border-color:var(--red);color:var(--red)}
+button.danger:hover{background:var(--redwash)}
+button.danger.solid{background:var(--red);color:#fff}
+button:disabled{opacity:.6;cursor:not-allowed}
+input:not([type=checkbox]):not([type=file]),select{min-height:2.8rem;padding:.3rem .7rem;border:2px solid var(--ink);border-radius:6px;background:#fff;width:100%}
+input[type=checkbox]{width:1.6rem;height:1.6rem;accent-color:var(--deep);flex:none;margin:0}
+:focus-visible{outline:4px solid var(--flag);outline-offset:0;box-shadow:0 0 0 6px var(--ink)}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.filebtn:focus-within{outline:4px solid var(--flag);box-shadow:0 0 0 6px var(--ink)}
+
+header.top{background:var(--ink);color:#fff;padding:.7rem 1.2rem;display:flex;gap:.4rem 1.2rem;align-items:baseline;flex-wrap:wrap}
+.word{font-family:var(--sign);font-size:1.7rem;font-weight:800}
+#meetName{font-size:1.05rem;flex:1;min-width:8rem;overflow-wrap:anywhere}
+#saved{font-weight:700}
+#folderNote{font-weight:700;margin-left:-.7rem}
+#home{color:var(--ink);min-height:2.3rem;padding:.2rem .8rem;border-color:#fff}
+.savecard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem 1rem;align-items:center}
+.savecard p{margin:.1rem 0;max-width:none;overflow-wrap:anywhere}
+.savecard h2{overflow-wrap:anywhere}
+/* The lane rope */
+.rope{height:14px;background:repeating-linear-gradient(90deg,var(--flag) 0 26px,var(--ink) 26px 30px,#fff 30px 56px,var(--ink) 56px 60px)}
+nav{display:flex;flex-wrap:wrap;background:var(--paper);border-bottom:3px solid var(--ink);padding:0 .6rem}
+nav a{padding:.75rem 1rem;color:var(--ink);font-weight:700;text-decoration:none;border-bottom:8px solid transparent}
+nav a:hover{background:var(--water)}
+nav a[aria-current]{border-bottom-color:var(--flag);background:var(--ink);color:#fff}
+#alarms{position:sticky;top:0;z-index:5}
+.alarm{background:var(--red);color:#fff;padding:.9rem 1.2rem;font-weight:700;display:flex;gap:.8rem;align-items:center;flex-wrap:wrap}
+.alarm span{flex:1;min-width:16rem}
+.alarm button{border-color:#fff;color:var(--ink)}
+main{max-width:1240px;margin:0 auto;padding:1.4rem 1.2rem 7rem}
+.head{display:flex;gap:1rem;align-items:end;justify-content:space-between;flex-wrap:wrap;margin-bottom:1rem}
+.head p{margin-bottom:0}
+.box{background:var(--paper);border:2px solid var(--line);border-radius:8px;padding:1.1rem;margin-bottom:1.1rem}
+.box>h2{margin-bottom:.7rem}
+.row{display:flex;gap:.8rem;flex-wrap:wrap;align-items:end}
+.row.mid{align-items:center}
+.f{display:flex;flex-direction:column;gap:.2rem;font-weight:700;min-width:7rem;flex:1}
+.f.w{flex:3;min-width:13rem}.f.n{flex:0 1 7rem}
+.check{display:flex;gap:.6rem;align-items:center;font-weight:700;min-height:2.8rem;cursor:pointer}
+.hint{color:var(--soft)}
+.err{color:var(--red);font-weight:700}
+.note{padding:.7rem 1rem;border-radius:6px;background:var(--amberwash);border:2px solid #8a6a00;margin:0 0 1rem;max-width:none}
+.note.bad{background:var(--redwash);border-color:var(--red)}
+.note.good{background:var(--greenwash);border-color:var(--green)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-size:.85rem;border-bottom:3px solid var(--ink);padding:.35rem .5rem;vertical-align:bottom}
+td{border-bottom:1px solid var(--line);padding:.45rem .5rem;vertical-align:middle}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.acts{text-align:right;white-space:nowrap}
+.acts button{min-height:2.3rem;padding:.2rem .8rem}
+.tag{display:inline-block;padding:.05rem .5rem;border-radius:4px;font-size:.8rem;font-weight:700;background:var(--amberwash);border:1px solid #8a6a00;white-space:nowrap}
+.pick{display:grid;grid-template-columns:auto 1fr auto;gap:.6rem;margin-bottom:1rem}
+.pick select{font-weight:700;font-size:1.05rem;min-width:0}
+/* Starting block number */
+.block{display:inline-grid;place-items:center;width:2.6rem;height:2.6rem;background:var(--ink);color:#fff;border-bottom:6px solid var(--flag);font-family:var(--sign);font-weight:800;font-size:1.5rem;line-height:1}
+.block.open{background:#fff;color:var(--soft);border:2px dashed var(--line)}
+.lane{display:grid;grid-template-columns:3rem minmax(9rem,1fr) 6.5rem 10rem auto;gap:.3rem .9rem;align-items:center;padding:.5rem 0;border-bottom:2px dashed var(--line)}
+.lane .who b{display:block;font-size:1.1rem;overflow-wrap:anywhere}
+.lane .time{font-size:1.45rem;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.lane .msg{grid-column:2/-1;min-height:0}
+.lane .msg:empty{display:none}
+.lane.done .time{background:var(--greenwash);border-color:var(--green)}
+.lane.bad .time{background:var(--redwash);border-color:var(--red)}
+.lane .quick{display:flex;gap:.4rem}
+.lane .quick button{min-width:3.6rem;padding:.4rem .5rem}
+.lane .quick button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.heatbar{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.8rem}
+.heatbar button[aria-pressed=true]{background:var(--ink);color:#fff;border-bottom:6px solid var(--flag)}
+.heats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,25rem),1fr));gap:1rem}
+.heats .box{margin:0}
+.heats td{padding:.25rem .5rem}
+.enter{display:grid;grid-template-columns:9.5rem minmax(9rem,1fr) 9rem;gap:.3rem .9rem;align-items:center;padding:.4rem 0;border-bottom:1px solid var(--line)}
+.enter .msg{grid-column:2/-1}.enter .msg:empty{display:none}
+.enter button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.enter input{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.points{display:flex;gap:.6rem;flex-wrap:wrap;align-items:end}
+.points .f{flex:0 0 5.2rem;min-width:0}
+.next{display:flex;justify-content:flex-end;margin-top:1.4rem}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:1rem;background:var(--ink);color:#fff;border:3px solid var(--flag);border-radius:8px;padding:.6rem .7rem .6rem 1.2rem;display:flex;gap:.8rem;align-items:center;z-index:6;width:max-content;max-width:94vw;font-weight:700}
+#toast button{color:var(--ink);min-height:2.4rem}
+dialog{border:4px solid var(--ink);border-radius:10px;padding:1.4rem;width:min(44rem,94vw);color:var(--ink)}
+dialog::backdrop{background:rgba(6,42,58,.7)}
+dialog .row.end{justify-content:flex-end;margin-top:1.2rem}
+dialog h2{margin-bottom:.6rem}
+
+/* Paper: shown as a preview, and the only thing that prints */
+#paper{background:#fff;color:#000;padding:.5in;border:2px solid var(--line);font-family:"Avenir Next","Segoe UI",Arial,sans-serif;font-size:11pt;line-height:1.3}
+#paper h1{font-size:20pt} #paper h2{font-size:13pt;margin:0 0 3pt} #paper h3{font-size:11pt}
+#paper .sub{margin:2pt 0 12pt;max-width:none}
+#paper th{font-size:8.5pt;padding:2pt 4pt;border-bottom:1.5pt solid #000}
+#paper td{padding:2.5pt 4pt;border-bottom:.5pt solid #888}
+#paper .ev{margin-bottom:14pt}
+#paper .ht{break-inside:avoid;margin:0 0 9pt}
+#paper .ev>h2{break-after:avoid;border-top:2pt solid #000;padding-top:4pt}
+#paper .cols{columns:2;column-gap:.35in}
+#paper .cols td,#paper .cols th{font-size:9pt}
+#paper .cols .ev{break-inside:auto}
+#paper .deck td{padding:6pt 4pt;font-size:12pt}
+#paper .write{width:1.5in;border-bottom:1.5pt solid #000}
+#paper tr{break-inside:avoid}
+#paper .legs{font-size:9pt;color:#333}
+#paper.labels{padding:0;width:8.5in;border-width:1px}
+.sheet{position:relative;width:8.5in;height:10.98in;overflow:hidden;background:#fff;break-after:page}
+.sheet:last-child{break-after:auto}
+.label{position:absolute;overflow:hidden;display:flex;flex-direction:column;justify-content:center;padding:.06in .12in;line-height:1.2;white-space:nowrap}
+.label>*{overflow:hidden;text-overflow:ellipsis}
+.label .p{font-weight:800}
+@media screen{.label{outline:1px dashed #999}}
+@media print{
+  html{font-size:11pt}
+  body{background:#fff}
+  body.haspaper>*{display:none!important}
+  body.haspaper>main{display:block!important;padding:0;margin:0;max-width:none}
+  body.haspaper main>*:not(#preview),body.haspaper #preview>.note{display:none!important}
+  #paperwrap{overflow:visible}
+  #paper,#paper.labels{border:0;padding:0}
+  body:not(.haspaper) :is(nav,.next,#toast,.rope){display:none!important}
+}
+@media (max-width:760px){
+  html{font-size:18px}
+  .lane{grid-template-columns:3rem minmax(0,1fr)}
+  .lane :is(.who,.time,.quick){grid-column:2}
+  .lane>.hint{grid-column:2/-1}
+  .pick{grid-template-columns:1fr 1fr}.pick select{grid-column:1/-1;grid-row:1}
+  .lane .seed{display:none}
+  .savecard{grid-template-columns:minmax(0,1fr)}
+  .enter{grid-template-columns:minmax(0,1fr) 8rem}.enter .who{grid-column:1/-1;grid-row:1}.enter .msg{grid-column:1/-1}
+  nav a{padding:.6rem .7rem}
+}
+</style>
+</head>
+<body>
+<header class="top"><span class="word">LaneSheet</span><span id="meetName"></span><span id="saveNo"></span><span id="saved" role="status"></span><span id="folderNote"></span><button id="home" data-act="home">All meets</button></header>
+<div class="rope" aria-hidden="true"></div>
+<nav id="nav" aria-label="Meet steps"></nav>
+<div id="alarms" role="alert"></div>
+<main id="main"></main>
+<div id="toast" role="status" hidden></div>
+<dialog id="dialog"></dialog>
+
+<script id="core">
+/* LaneSheet core: pure meet logic with no page access. The tests load this block directly.
+   Every time is a whole number of hundredths of a second. */
+const LaneCore = (() => {
+  'use strict';
+  const FORMAT = 'lanesheet', VERSION = 1;
+  const COURSES = { SCY: ['25 yards', 'yd'], SCM: ['25 meters', 'm'], LCM: ['50 meters', 'm'] };
+  const STROKES = { FR: 'Freestyle', BK: 'Backstroke', BR: 'Breaststroke', FL: 'Butterfly', IM: 'Individual Medley' };
+  const RELAY_STROKES = { FR: 'Freestyle Relay', MD: 'Medley Relay' };
+  const GENDERS = { F: 'Girls', M: 'Boys', X: 'Mixed' };
+  const LANE_ORDER = { 6: [3, 4, 2, 5, 1, 6], 8: [4, 5, 3, 6, 2, 7, 1, 8] };
+  const MAX_TIME = 100 * 60 * 100; // anything of 100 minutes or more is a typing slip
+
+  /* ---------- Times ---------- */
+  // Returns { hs } or { error }.
+  function parseTime(raw) {
+    const s = String(raw).trim();
+    let min = 0, sec, hun;
+    if (/^\d+$/.test(s)) {
+      if (s.length < 3) return { error: 'Include the hundredths. For 32 seconds type 32.00 or 3200.' };
+      if (s.length > 6) return { error: 'That is too many digits. For 1:05.32 type 10532.' };
+      hun = +s.slice(-2); sec = +s.slice(-4, -2); min = +(s.slice(0, -4) || 0);
+      if (sec > 59) return { error: `Seconds must be under 60. For ${sec} seconds type ${formatTime(sec * 100 + hun)}.` };
+    } else {
+      let m = /^(\d{1,2})[:.](\d{2})[.,](\d{2})$/.exec(s);
+      if (m) {
+        min = +m[1]; sec = +m[2]; hun = +m[3];
+        if (sec > 59) return { error: 'Seconds must be under 60 after the minutes.' };
+      } else if ((m = /^(\d{1,2})[.,](\d{2})$/.exec(s))) {
+        sec = +m[1]; hun = +m[2]; // 75.32 off a stopwatch is 1:15.32
+      } else if (/^(\d{1,2}:)?\d{1,2}[.,]\d$/.test(s)) {
+        return { error: `Use two digits after the point, like ${s}0.` };
+      } else if (/^\d{1,2}:\d{2}$/.test(s)) {
+        return { error: `Include the hundredths, like ${s}.00.` };
+      } else return { error: 'Type a time like 32.45 or 1:05.32.' };
+    }
+    const hs = min * 6000 + sec * 100 + hun;
+    if (hs === 0) return { error: 'A time cannot be zero.' };
+    if (hs >= MAX_TIME) return { error: 'That time is too long.' };
+    return { hs };
+  }
+  function formatTime(hs) {
+    const two = n => String(n).padStart(2, '0');
+    const m = Math.floor(hs / 6000), s = Math.floor(hs % 6000 / 100), h = hs % 100;
+    return m ? `${m}:${two(s)}.${two(h)}` : `${s}.${two(h)}`;
+  }
+  // Seeds: whole number or null (NT). Results: whole number, 'DQ', 'NS' or null (nothing entered).
+  function parseSeed(raw) {
+    const s = String(raw).trim();
+    if (!s || /^nt$/i.test(s)) return { value: null };
+    const t = parseTime(s);
+    return t.error ? { error: t.error + ' Leave it blank for no time.' } : { value: t.hs };
+  }
+  function parseResult(raw) {
+    const s = String(raw).trim();
+    if (!s) return { value: null };
+    if (/^dq?$/i.test(s)) return { value: 'DQ' };
+    if (/^ns?$/i.test(s)) return { value: 'NS' };
+    const t = parseTime(s);
+    return t.error ? { error: t.error + ' Or type DQ or NS.' } : { value: t.hs };
+  }
+  const formatSeed = v => v === null ? 'NT' : formatTime(v);
+  const formatResult = v => v === null ? '' : typeof v === 'string' ? v : formatTime(v);
+  // Catches slips such as a missing digit. It only ever warns.
+  function oddTime(hs, seed, distance) {
+    if (typeof hs !== 'number') return '';
+    if (hs < distance * 35) return 'Please check: this looks too fast for the distance.';
+    if (seed !== null && hs * 10 < seed * 6) return `Please check: much faster than the seed of ${formatTime(seed)}.`;
+    if (seed !== null && hs * 10 > seed * 18) return `Please check: much slower than the seed of ${formatTime(seed)}.`;
+    return '';
+  }
+
+  /* ---------- Seeding ---------- */
+  // Heat sizes, slowest heat first.
+  function heatSizes(n, lanes) {
+    if (!n) return [];
+    const h = Math.ceil(n / lanes), sizes = Array(h).fill(lanes);
+    sizes[0] = n - (h - 1) * lanes;
+    if (h > 1 && sizes[0] < 3) { sizes[1] -= 3 - sizes[0]; sizes[0] = 3; }
+    return sizes;
+  }
+  // entries: [{ id, seed }]. Equal seeds keep the order they were entered in.
+  function seedHeats(entries, lanes) {
+    const slowFirst = entries.map((e, i) => ({ e, i }))
+      .sort((a, b) => (a.e.seed ?? Infinity) === (b.e.seed ?? Infinity) ? a.i - b.i : (a.e.seed ?? Infinity) - (b.e.seed ?? Infinity))
+      .map(x => x.e).reverse();
+    let at = 0;
+    return heatSizes(entries.length, lanes).map(size => {
+      const fastFirst = slowFirst.slice(at, at += size).reverse();
+      return fastFirst.map((e, i) => ({ lane: LANE_ORDER[lanes][i], entryId: e.id })).sort((a, b) => a.lane - b.lane);
+    });
+  }
+  const entriesOf = (meet, eventId) => meet.entries.filter(e => e.eventId === eventId);
+  function seedEvent(meet, eventId, eraseResults) {
+    const ev = meet.events.find(e => e.id === eventId), es = entriesOf(meet, eventId);
+    if (es.some(e => e.result !== null)) {
+      if (!eraseResults) throw new Error('This event already has results.');
+      es.forEach(e => { e.result = null; });
+    }
+    ev.heats = es.length ? seedHeats(es, meet.lanes) : null;
+    ev.dirty = false;
+  }
+  const isSeeded = (ev, entryId) => !!ev.heats && ev.heats.some(h => h.some(s => s.entryId === entryId));
+  function removeEntries(meet, test) {
+    const gone = new Set(meet.entries.filter(test).map(e => e.id));
+    meet.entries = meet.entries.filter(e => !gone.has(e.id));
+    for (const ev of meet.events) {
+      if (!ev.heats || !ev.heats.some(h => h.some(s => gone.has(s.entryId)))) continue;
+      ev.heats = ev.heats.map(h => h.filter(s => !gone.has(s.entryId))).filter(h => h.length);
+      if (ev.heats.length) ev.dirty = true; else { ev.heats = null; ev.dirty = false; }
+    }
+  }
+
+  // Takes swimmers off relays when they are deleted or change teams.
+  function fixLegs(meet) {
+    const team = new Map(meet.swimmers.map(s => [s.id, s.teamId]));
+    for (const e of meet.entries) e.legs = e.legs.map(l => l && team.get(l) === e.teamId ? l : null);
+  }
+
+  /* ---------- Ranking and scoring ---------- */
+  // times: array of whole hundredths. Returns [{ place, points }] in the same order.
+  function rankTimes(times, points) {
+    return times.map(t => {
+      const place = 1 + times.filter(x => x < t).length, tied = times.filter(x => x === t).length;
+      let sum = 0;
+      for (let p = place; p < place + tied; p++) sum += points[p - 1] || 0;
+      return { place, points: sum / tied };
+    });
+  }
+  // Every entry in the event: placed first, then DQ, NS, then those still without a result.
+  function rankEvent(meet, ev) {
+    const es = entriesOf(meet, ev.id), timed = es.filter(e => typeof e.result === 'number');
+    const ranks = rankTimes(timed.map(e => e.result), meet.points[ev.relay ? 'relay' : 'ind']);
+    const rows = timed.map((entry, i) => ({ entry, ...ranks[i] })).sort((a, b) => a.place - b.place);
+    for (const s of ['DQ', 'NS', null]) es.filter(e => e.result === s).forEach(entry => rows.push({ entry, place: null, points: 0 }));
+    return rows;
+  }
+  const teamOf = (meet, entry) => entry.teamId || meet.swimmers.find(s => s.id === entry.swimmerId).teamId;
+  function teamScores(meet) {
+    const rows = meet.teams.map(t => ({ teamId: t.id, name: t.name, ind: 0, relay: 0, total: 0, place: 0 }));
+    for (const ev of meet.events) for (const r of rankEvent(meet, ev)) {
+      if (r.points) rows.find(t => t.teamId === teamOf(meet, r.entry))[ev.relay ? 'relay' : 'ind'] += r.points;
+    }
+    const tidy = n => Math.round(n * 1e6) / 1e6; // thirds of a point must not break a real tie
+    rows.forEach(r => { r.ind = tidy(r.ind); r.relay = tidy(r.relay); r.total = tidy(r.ind + r.relay); });
+    rows.forEach(r => { r.place = 1 + rows.filter(x => x.total > r.total).length; });
+    return rows.sort((a, b) => a.place - b.place || a.name.localeCompare(b.name));
+  }
+  const formatPoints = n => String(Math.round(n * 100) / 100);
+  // 'empty', 'unseeded', 'open' (some results missing) or 'done'
+  function eventStatus(meet, ev) {
+    const es = entriesOf(meet, ev.id), left = es.filter(e => e.result === null).length;
+    return { count: es.length, left, state: !es.length ? 'empty' : !ev.heats ? 'unseeded' : left ? 'open' : 'done' };
+  }
+
+  /* ---------- Names ---------- */
+  function ageLabel(min, max) {
+    if (min === null && max === null) return 'Open';
+    if (min === null) return `${max} & Under`;
+    if (max === null) return `${min} & Over`;
+    return min === max ? `Age ${min}` : `${min}-${max}`;
+  }
+  const eventName = (meet, ev) =>
+    `${GENDERS[ev.gender]} ${ageLabel(ev.ageMin, ev.ageMax)} ${ev.distance} ${COURSES[meet.course][1]} ${(ev.relay ? RELAY_STROKES : STROKES)[ev.stroke]}`;
+  // '' when the swimmer fits, 'up' for a younger swimmer moving up, else the reason they do not fit.
+  function fit(ev, sw) {
+    if (ev.gender !== 'X' && ev.gender !== sw.gender) return `This is a ${ev.gender === 'F' ? 'girls' : 'boys'} event`;
+    if (ev.ageMax !== null && sw.age > ev.ageMax) return 'Too old for this event';
+    if (ev.ageMin !== null && sw.age < ev.ageMin) return 'up';
+    return '';
+  }
+
+  /* ---------- Checking typed and imported values ---------- */
+  const clean = s => String(s ?? '').replace(/\s+/g, ' ').trim();
+  const key = s => clean(s).toLowerCase();
+  function parseAge(raw) {
+    const s = clean(raw);
+    if (!s) return { error: 'Age is missing.' };
+    if (!/^\d{1,2}$/.test(s) || +s < 1) return { error: `Age "${s}" must be a whole number from 1 to 99.` };
+    return { value: +s };
+  }
+  function parseGender(raw) {
+    const s = key(raw);
+    if (!s) return { error: 'Gender is missing.' };
+    if (['f', 'girl', 'girls', 'female', 'g', 'w', 'woman', 'women'].includes(s)) return { value: 'F' };
+    if (['m', 'boy', 'boys', 'male', 'b', 'man', 'men'].includes(s)) return { value: 'M' };
+    return { error: `Gender "${clean(raw)}" must be F or M.` };
+  }
+
+  const CSV_SAMPLE = 'Name,Age,Gender,Team\r\nJunie Quillfeather,8,F,Pebblebrook Newts\r\nOtto Bramblewick,10,M,Pebblebrook Newts\r\n"Mossworth, Tilda",12,F,Lanternfen Herons\r\nRufus Thistledown,9,M,Lanternfen Herons\r\n';
+  // Splits CSV text into { line, cells }, keeping quoted commas and quoted line breaks.
+  function splitCsv(text, sep) {
+    const rows = []; let cells = [], cell = '', quoted = false, line = 1, start = 1, badQuote = false;
+    const endRow = () => { cells.push(cell); if (cells.some(c => c.trim())) rows.push({ line: start, cells, badQuote }); cells = []; cell = ''; badQuote = false; };
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (c === '"') quoted = false;
+        else { if (c === '\n') line++; cell += c; }
+      } else if (c === '"' && !cell.trim()) { quoted = true; cell = ''; }
+      else if (c === sep) { cells.push(cell); cell = ''; }
+      else if (c === '\n') { endRow(); start = ++line; }
+      else cell += c;
+    }
+    badQuote = quoted; endRow();
+    return rows;
+  }
+  // Returns { fatal } or { good:[{line,name,age,gender,team}], bad:[{line,text,problems}], newTeams }.
+  function readSwimmersCsv(raw, meet) {
+    const text = String(raw).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    if (!text.trim()) return { fatal: 'This file is empty.' };
+    const first = text.trimStart().split('\n')[0];
+    const sep = [',', ';', '\t'].sort((a, b) => first.split(b).length - first.split(a).length)[0];
+    const rows = splitCsv(text, sep), heads = rows.shift().cells.map(key);
+    const names = { name: ['name', 'swimmer', 'swimmer name', 'full name'], age: ['age'], gender: ['gender', 'sex'], team: ['team', 'team name', 'club'] };
+    const at = {}, missing = [];
+    for (const k in names) { at[k] = heads.findIndex(h => names[k].includes(h)); if (at[k] < 0) missing.push(k[0].toUpperCase() + k.slice(1)); }
+    if (missing.length) return { fatal: `The first row must have the headings Name, Age, Gender, Team. Missing: ${missing.join(', ')}.` };
+    if (!rows.length) return { fatal: 'This file has headings but no swimmers.' };
+    const good = [], bad = [], newTeams = [], teamName = new Map(meet.teams.map(t => [key(t.name), t.name]));
+    const seen = new Map(meet.swimmers.map(s => [key(s.name) + '|' + key(meet.teams.find(t => t.id === s.teamId).name), 'already on the team']));
+    for (const r of rows) {
+      const problems = [], get = k => clean(r.cells[at[k]]);
+      if (r.badQuote) problems.push('A quote mark (") was opened and never closed.');
+      else if (r.cells.slice(heads.length).some(c => c.trim())) problems.push('This row has too many columns. Put quotes around names that contain a comma.');
+      else {
+        const name = get('name'), team = get('team'), age = parseAge(get('age')), gender = parseGender(get('gender'));
+        if (!name) problems.push('Name is missing.');
+        if (age.error) problems.push(age.error);
+        if (gender.error) problems.push(gender.error);
+        if (!team) problems.push('Team is missing.');
+        const id = key(name) + '|' + key(team);
+        if (name && team && seen.has(id)) problems.push(`${name} is ${seen.get(id)}.`);
+        if (!problems.length) {
+          seen.set(id, `already in this file on row ${r.line}`);
+          if (!teamName.has(key(team))) { teamName.set(key(team), team); newTeams.push(team); }
+          good.push({ line: r.line, name, age: age.value, gender: gender.value, team: teamName.get(key(team)) });
+        }
+      }
+      if (problems.length) bad.push({ line: r.line, text: r.cells.map(clean).join(', ').slice(0, 120), problems });
+    }
+    return { good, bad, newTeams };
+  }
+  function addCsvSwimmers(meet, good) {
+    for (const g of good) {
+      let t = meet.teams.find(t => key(t.name) === key(g.team));
+      if (!t) meet.teams.push(t = { id: newId(meet, 't'), name: g.team });
+      meet.swimmers.push({ id: newId(meet, 's'), name: g.name, age: g.age, gender: g.gender, teamId: t.id });
+    }
+  }
+
+  /* ---------- The meet ---------- */
+  const newMeet = date => ({
+    format: FORMAT, version: VERSION, name: '', date: date || '', course: 'SCY', lanes: 6,
+    points: { ind: [6, 4, 3, 2, 1], relay: [8, 4, 2] }, teams: [], swimmers: [], events: [], entries: [], nextId: 1
+  });
+  const newId = (meet, letter) => letter + meet.nextId++;
+
+  // Rebuilds a meet from imported data, copying only known fields. Throws a readable Error on anything wrong.
+  function checkMeet(o) {
+    const fail = m => { throw new Error(m); };
+    const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
+    if (!isObj(o) || o.format !== FORMAT) fail('This is not a LaneSheet meet file.');
+    if (o.version !== VERSION) fail(o.version > VERSION ? 'This file was made by a newer version of LaneSheet.' : 'This file has an unknown version.');
+    const int = (v, lo, hi, what) => Number.isInteger(v) && v >= lo && v <= hi ? v : fail(`${what} is not valid.`);
+    const text = (v, what, blank) => typeof v === 'string' && (blank || clean(v)) ? clean(v) : fail(`${what} is missing.`);
+    const one = (v, list, what) => typeof v === 'string' && Object.hasOwn(list, v) ? v : fail(`${what} is not valid.`);
+    const list = (v, what) => Array.isArray(v) && v.every(isObj) ? v : fail(`The ${what} list is damaged.`);
+    const points = v => Array.isArray(v) && v.length <= 50 && v.every(n => typeof n === 'number' && isFinite(n) && n >= 0 && n <= 1000) ? [...v] : fail('The scoring points are not valid.');
+    const used = new Set();
+    const id = (v, letter, what) => {
+      if (typeof v !== 'string' || !new RegExp(`^${letter}\\d{1,9}$`).test(v) || used.has(v)) fail(`A ${what} has a bad or repeated id.`);
+      used.add(v); return v;
+    };
+    const m = newMeet();
+    m.name = text(o.name, 'Meet name', true);
+    m.date = o.date === '' || (typeof o.date === 'string' && /^\d{4}-\d\d-\d\d$/.test(o.date) && !isNaN(Date.parse(o.date))) ? o.date : fail('The meet date is not valid.');
+    m.course = one(o.course, COURSES, 'The course');
+    m.lanes = LANE_ORDER[o.lanes] && typeof o.lanes === 'number' ? o.lanes : fail('The number of lanes must be 6 or 8.');
+    m.points = isObj(o.points) ? { ind: points(o.points.ind), relay: points(o.points.relay) } : fail('The scoring points are missing.');
+    m.teams = list(o.teams, 'team').map(t => ({ id: id(t.id, 't', 'team'), name: text(t.name, 'A team name') }));
+    const ref = (v, rows, what) => rows.find(r => r.id === v) || fail(`${what} points to something that is not in the file.`);
+    m.swimmers = list(o.swimmers, 'swimmer').map(s => ({
+      id: id(s.id, 's', 'swimmer'), name: text(s.name, 'A swimmer name'), age: int(s.age, 1, 99, `The age of ${clean(s.name)}`),
+      gender: one(s.gender, { F: 1, M: 1 }, `The gender of ${clean(s.name)}`), teamId: ref(s.teamId, m.teams, 'A swimmer').id
+    }));
+    const nums = new Set();
+    m.events = list(o.events, 'event').map(e => {
+      const num = int(e.num, 1, 999, 'An event number'), w = `Event ${num}`;
+      if (nums.has(num)) fail(`${w} appears twice.`);
+      nums.add(num);
+      if (typeof e.relay !== 'boolean') fail(`${w} is damaged.`);
+      const age = v => v === null ? null : int(v, 1, 99, `${w} age group`);
+      const out = {
+        id: id(e.id, 'v', 'event'), num, gender: one(e.gender, GENDERS, `${w} gender`), ageMin: age(e.ageMin), ageMax: age(e.ageMax),
+        distance: int(e.distance, 1, 5000, `${w} distance`), relay: e.relay, stroke: one(e.stroke, e.relay ? RELAY_STROKES : STROKES, `${w} stroke`), heats: null, dirty: e.dirty === true
+      };
+      if (out.ageMin !== null && out.ageMax !== null && out.ageMin > out.ageMax) fail(`${w} age group is not valid.`);
+      return out;
+    });
+    const pairs = new Set();
+    m.entries = list(o.entries, 'entry').map(e => {
+      const ev = ref(e.eventId, m.events, 'An entry'), w = `An entry in event ${ev.num}`;
+      const time = v => int(v, 1, MAX_TIME - 1, `${w}: a time`);
+      const out = { id: id(e.id, 'e', 'entry'), eventId: ev.id, swimmerId: null, teamId: null, letter: '', legs: [], seed: e.seed === null ? null : time(e.seed),
+        result: e.result === null || e.result === 'DQ' || e.result === 'NS' ? e.result : time(e.result) };
+      if (ev.relay) {
+        out.teamId = ref(e.teamId, m.teams, w).id;
+        out.letter = /^[A-Z]$/.test(e.letter) ? e.letter : fail(`${w} has no relay letter.`);
+        if (!Array.isArray(e.legs) || e.legs.length !== 4) fail(`${w} has a damaged relay list.`);
+        out.legs = e.legs.map(l => l === null ? null : ref(l, m.swimmers.filter(s => s.teamId === out.teamId), w).id);
+      } else out.swimmerId = ref(e.swimmerId, m.swimmers, w).id;
+      const p = ev.id + '|' + (out.swimmerId || out.teamId + out.letter);
+      if (pairs.has(p)) fail(`${w} appears twice.`);
+      pairs.add(p);
+      return out;
+    });
+    o.events.forEach((src, i) => {
+      const ev = m.events[i], w = `The heats of event ${ev.num}`, mine = entriesOf(m, ev.id), placed = new Set();
+      if (src.heats !== null) {
+        if (!Array.isArray(src.heats) || !src.heats.length) fail(`${w} are damaged.`);
+        ev.heats = src.heats.map(h => {
+          const lanes = new Set();
+          if (!Array.isArray(h) || !h.length) fail(`${w} are damaged.`);
+          return h.map(s => {
+            if (!isObj(s) || lanes.has(s.lane) || placed.has(s.entryId)) fail(`${w} are damaged.`);
+            lanes.add(s.lane); placed.add(s.entryId);
+            return { lane: int(s.lane, 1, 8, `${w}: a lane`), entryId: ref(s.entryId, mine, w).id };
+          }).sort((a, b) => a.lane - b.lane);
+        });
+      }
+      if (mine.some(e => e.result !== null && !placed.has(e.id))) fail(`Event ${ev.num} has a result with no lane.`);
+    });
+    m.nextId = 1 + Math.max(0, ...[...used].map(x => +x.slice(1)));
+    return m;
+  }
+
+  /* ---------- Saves ---------- */
+  // What is known about a save. Anything missing or odd in a file falls back to a blank, never an error.
+  function checkInfo(o) {
+    const x = o && typeof o === 'object' ? o : {}, pc = x.pc && typeof x.pc === 'object' ? x.pc : {};
+    const text = v => typeof v === 'string' ? clean(v).slice(0, 60) : '', when = v => typeof v === 'string' && !isNaN(Date.parse(v)) ? new Date(v).toISOString() : '';
+    const no = v => typeof v === 'string' && /^\d{5}-\d{1,6}$/.test(v) ? v : '';
+    return { id: no(x.id), label: text(x.label), from: no(x.from), created: when(x.created), updated: when(x.updated), file: typeof x.file === 'string' ? x.file : '',
+      pc: { number: /^\d{5}$/.test(pc.number) ? pc.number : '', name: text(pc.name), system: text(pc.system) } };
+  }
+  // The kind of computer, as far as a web page can tell. The computer's own name is not available to pages.
+  function systemName(ua, touchPoints) {
+    const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1) ? 'iPad' : /Android/.test(ua) ? 'Android' : /CrOS/.test(ua) ? 'Chromebook' : /Windows/.test(ua) ? 'Windows PC' : /Macintosh/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux PC' : 'Computer';
+    const br = /Edg/.test(ua) ? 'Edge' : /OPR/.test(ua) ? 'Opera' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : '';
+    return os + (br ? ', ' + br : '');
+  }
+  // A name that is allowed on Mac and Windows, such as "LaneSheet 48271-3 Lantern Cup 2026-06-15 9.05 AM.json".
+  function saveFileName(info, meet) {
+    const title = (info.label || meet.name).replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 50).trim() || 'Untitled meet';
+    const d = new Date(info.created), two = n => String(n).padStart(2, '0');
+    return `LaneSheet ${info.id} ${title} ${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${d.getHours() % 12 || 12}.${two(d.getMinutes())} ${d.getHours() < 12 ? 'AM' : 'PM'}.json`;
+  }
+
+  // A made up meet for practice. Always the same, so tests and training match.
+  function practiceMeet(date) {
+    const m = newMeet(date); let r = 7;
+    const rnd = n => (r = (Math.imul(r, 1103515245) + 12345) >>> 0) % 65521 % n;
+    m.name = 'Practice Meet';
+    ['Pebblebrook Newts', 'Lanternfen Herons', 'Tumblewell Otters'].forEach(name => m.teams.push({ id: newId(m, 't'), name }));
+    const first = { F: ['Junie', 'Tilda', 'Maren', 'Odette', 'Pippa', 'Saskia', 'Wren', 'Isolde', 'Briar', 'Fern', 'Clover'], M: ['Otto', 'Rufus', 'Caspian', 'Linus', 'Barnaby', 'Jasper', 'Ansel', 'Bram', 'Percy', 'Dashiell', 'Alder'] };
+    const last = ['Quillfeather', 'Bramblewick', 'Mossworth', 'Thistledown', 'Puddlecombe', 'Fennimarsh', 'Wobblethorn', 'Larkenby', 'Snugglesby', 'Cobbleskip', 'Drizzlewood', 'Nettlebank', 'Marrowfen'];
+    m.teams.forEach((t, ti) => ['F', 'M'].forEach((g, gi) => [7, 8, 8, 9, 9, 10, 10, 11, 12, 13, 14].forEach((age, i) =>
+      m.swimmers.push({ id: newId(m, 's'), name: `${first[g][i]} ${last[(i + ti * 4 + gi * 6) % last.length]}`, age, gender: g, teamId: t.id }))));
+    let num = 1;
+    const add = (gender, ageMin, ageMax, distance, stroke, relay) => {
+      const ev = { id: newId(m, 'v'), num: num++, gender, ageMin, ageMax, distance, stroke, relay: !!relay, heats: null, dirty: false };
+      m.events.push(ev);
+      const seed = base => rnd(8) === 0 ? null : base + rnd(base >> 2);
+      const make = o => m.entries.push({ id: newId(m, 'e'), eventId: ev.id, swimmerId: null, teamId: null, letter: '', legs: [], result: null, ...o });
+      if (relay) for (const t of m.teams) {
+        const legs = m.swimmers.filter(s => s.teamId === t.id && !fit(ev, s)).slice(0, 4).map(s => s.id);
+        while (legs.length < 4) legs.push(null);
+        make({ teamId: t.id, letter: 'A', legs, seed: seed(distance * 82) });
+      } else for (const s of m.swimmers) if (!fit(ev, s) && rnd(9)) make({ swimmerId: s.id, seed: seed(distance * (stroke === 'FR' ? 78 : 92)) });
+    };
+    ['F', 'M'].forEach(g => add(g, 9, 10, 100, 'FR', true));
+    ['F', 'M'].forEach(g => add(g, null, 8, 25, 'FR'));
+    ['F', 'M'].forEach(g => add(g, 9, 10, 50, 'FR'));
+    ['F', 'M'].forEach(g => add(g, 11, 14, 50, 'BK'));
+    ['F', 'M'].forEach(g => add(g, 9, 10, 25, 'FL'));
+    add('X', 13, null, 100, 'IM');
+    add('X', 13, null, 200, 'MD', true);
+    return m;
+  }
+
+  return { COURSES, STROKES, RELAY_STROKES, GENDERS, LANE_ORDER, CSV_SAMPLE, parseTime, formatTime, parseSeed, parseResult, formatSeed, formatResult, oddTime,
+    heatSizes, seedHeats, seedEvent, isSeeded, removeEntries, fixLegs, entriesOf, rankTimes, rankEvent, teamOf, teamScores, formatPoints, eventStatus, ageLabel, eventName, fit,
+    clean, key, parseAge, parseGender, readSwimmersCsv, addCsvSwimmers, newMeet, newId, checkMeet, checkInfo, systemName, saveFileName, practiceMeet };
+})();
+</script>
+<script id="app">
+/* LaneSheet screens: drawing, input, saving and printing. */
+(() => {
+  'use strict';
+  const C = LaneCore, SAVE = 'lanesheet.save.', PC = 'lanesheet.computer', OLD = 'lanesheet.meet.v1';
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + 's'}`;
+  const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const longDate = d => d ? new Date(d + 'T12:00').toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+  const opt = (v, label, now) => `<option value="${esc(v)}"${String(v) === String(now ?? '') ? ' selected' : ''}>${esc(label)}</option>`;
+
+  let meet = C.newMeet(today());
+  const TABS = [['meet', 'Meet'], ['swimmers', 'Swimmers'], ['events', 'Events'], ['entries', 'Entries'], ['heats', 'Heats'], ['results', 'Results'], ['scores', 'Scores'], ['print', 'Print']];
+  const ui = { tab: 'start', eventId: null, heat: 0, younger: false, team: '', kind: 'heats', printEvent: '', write: false, labels: '30', places: 3, skip: 0 };
+
+  /* ---------- Saving ---------- */
+  // Each meet is one numbered save, kept in this browser under its own key. info describes the open one.
+  let info = null, lastRev = null, saveProblem = '';
+  const pc = { number: String(10000 + Math.floor(Math.random() * 90000)), name: '', next: 1 };
+  const pcInfo = () => ({ number: pc.number, name: pc.name, system: C.systemName(navigator.userAgent, navigator.maxTouchPoints) });
+  const keepPc = () => { try { localStorage.setItem(PC, JSON.stringify(pc)); } catch { saveProblem = 'failed'; } };
+  const revOf = raw => raw ? (/^\{"rev":"([^"]*)"/.exec(raw) || [, 'unknown'])[1] : null;
+  function newInfo(label = '', from = '') {
+    const now = new Date().toISOString();
+    try { pc.next = Math.max(pc.next, JSON.parse(localStorage.getItem(PC))?.next || 1); } catch { /* another window may have used some numbers */ }
+    const id = `${pc.number}-${pc.next++}`; keepPc();
+    return { id, label, from, created: now, updated: now, file: '', pc: pcInfo() };
+  }
+  // Writes one save and reads it back. Throws if it was not kept.
+  function store(i, m) {
+    const rev = Date.now().toString(36) + Math.random().toString(36).slice(2), raw = `{"rev":"${rev}","info":${JSON.stringify(i)},"meet":${JSON.stringify(m)}}`;
+    localStorage.setItem(SAVE + i.id, raw);
+    if (localStorage.getItem(SAVE + i.id) !== raw) throw new Error('not kept');
+    return rev;
+  }
+  function save(force) {
+    if (!info) return;
+    try {
+      const there = revOf(localStorage.getItem(SAVE + info.id));
+      if (!force && there !== null && there !== lastRev) { saveProblem = 'conflict'; return showSaved(); }
+      info.updated = new Date().toISOString(); info.pc = pcInfo();
+      lastRev = store(info, meet); saveProblem = '';
+    } catch { saveProblem = 'failed'; }
+    showSaved(true); folderSoon();
+  }
+  const isBlank = m => !m.name && !m.teams.length && !m.events.length;
+  // Every save in this browser, newest first. Untouched blank meets are cleared away.
+  function localSaves() {
+    const list = [];
+    try {
+      for (const k of Object.keys(localStorage).filter(k => k.startsWith(SAVE))) {
+        const id = k.slice(SAVE.length), raw = localStorage.getItem(k);
+        try {
+          const o = JSON.parse(raw), m = C.checkMeet(o.meet), i = { ...C.checkInfo(o.info), id };
+          if (isBlank(m) && !i.label && id !== info?.id) localStorage.removeItem(k); else list.push({ info: i, meet: m });
+        } catch { list.push({ info: { ...C.checkInfo(), id }, damaged: raw }); }
+      }
+    } catch { saveProblem = 'failed'; }
+    return list;
+  }
+  const allSaves = () => {
+    const mine = localSaves(), have = new Set(mine.map(x => x.info.id));
+    return [...mine, ...folder.files.filter(f => !have.has(f.info.id))].sort((a, b) => (b.info.updated || '').localeCompare(a.info.updated || ''));
+  };
+  function begin(i, m, rev = null) {
+    info = i; meet = m; lastRev = rev; undo = null; saveProblem = saveProblem === 'conflict' ? '' : saveProblem;
+    Object.assign(ui, { eventId: null, heat: 0, printEvent: '', team: '', eventDraft: null, lastTeam: null });
+    try { sessionStorage.setItem('lanesheet.open', i.id); } catch { /* only used to survive a reload */ }
+    if (rev === null) save(true); else { showSaved(); folderSoon(); }
+  }
+  const startMeet = (m, label = '', from = '') => { begin(newInfo(label, from), m); go('meet'); };
+  function reopen(id) {
+    const raw = localStorage.getItem(SAVE + id), o = JSON.parse(raw);
+    begin({ ...C.checkInfo(o.info), id }, C.checkMeet(o.meet), revOf(raw));
+  }
+  async function goStart() {
+    if (info) {
+      flush();
+      if (saveProblem && !await ask({ title: 'Leave without saving?', body: '<p>The latest changes to this meet are not saved. Save a meet file first if you want to keep them.</p>', yes: 'Leave and lose them', no: 'Stay here', danger: true })) { location.hash = ui.tab; return; }
+      if (!saveProblem) writeFolder(); else if (saveProblem === 'conflict') saveProblem = '';
+    }
+    info = null; meet = C.newMeet(today()); undo = null; ui.tab = 'start';
+    try { sessionStorage.removeItem('lanesheet.open'); } catch { /* nothing to forget */ }
+    if (location.hash.slice(1) !== 'start') location.hash = 'start';
+    toast(''); showSaved(); render(); scrollTo(0, 0); readFolder();
+  }
+  function load() {
+    try {
+      localStorage.setItem('lanesheet.test', '1'); localStorage.removeItem('lanesheet.test');
+      const p = JSON.parse(localStorage.getItem(PC) || '{}');
+      if (/^\d{5}$/.test(p.number)) { pc.number = p.number; pc.name = C.clean(p.name).slice(0, 60); pc.next = Number.isInteger(p.next) && p.next > 0 ? p.next : 1; }
+      for (const k of Object.keys(localStorage)) if (k.startsWith(SAVE + pc.number + '-')) pc.next = Math.max(pc.next, 1 + (+k.split('-')[1] || 0));
+      keepPc();
+      const old = localStorage.getItem(OLD); // the single meet kept by the first version
+      if (old) {
+        let m = null; try { m = C.checkMeet(JSON.parse(old).meet); } catch { /* listed as damaged below */ }
+        const i = newInfo();
+        if (!m) localStorage.setItem(SAVE + i.id, old); else if (!isBlank(m)) store(i, m);
+        localStorage.removeItem(OLD);
+      }
+    } catch { saveProblem = 'failed'; }
+    try { const id = sessionStorage.getItem('lanesheet.open'); if (id) reopen(id); } catch { info = null; }
+  }
+
+  /* ---------- Save folder ---------- */
+  // Chrome and Edge can keep writing to a folder the person picks. state: '' none, 'ask' needs permission again, 'ok', 'lost'.
+  const canFolder = 'showDirectoryPicker' in window;
+  const folder = { dir: null, state: '', files: [], timer: 0, job: Promise.resolve(), saved: '' };
+  const remember = dir => new Promise((ok, no) => {
+    const q = indexedDB.open('lanesheet', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('folder');
+    q.onerror = () => no(q.error);
+    q.onsuccess = () => {
+      const t = q.result.transaction('folder', 'readwrite'), box = t.objectStore('folder');
+      const g = dir === undefined ? box.get('dir') : dir ? box.put(dir, 'dir') : box.delete('dir');
+      t.oncomplete = () => { q.result.close(); ok(g.result); }; t.onerror = t.onabort = () => no(t.error);
+    };
+  });
+  async function findFolder() {
+    if (!canFolder) return;
+    try {
+      folder.dir = await remember() || null;
+      if (folder.dir) folder.state = await folder.dir.queryPermission({ mode: 'readwrite' }) === 'granted' ? 'ok' : 'ask';
+    } catch { folder.dir = null; }
+    showFolder(); await readFolder(); folderSoon();
+  }
+  // Must be called from a click, because the browser may show its own permission question.
+  async function allowFolder() {
+    if (!folder.dir || folder.state === 'ok') return;
+    try { folder.state = await folder.dir.requestPermission({ mode: 'readwrite' }) === 'granted' ? 'ok' : 'ask'; } catch { folder.state = 'lost'; }
+    showFolder();
+  }
+  async function pickFolder() {
+    let dir; try { dir = await showDirectoryPicker({ id: 'lanesheet', mode: 'readwrite', startIn: 'documents' }); }
+    catch (e) { if (e.name !== 'AbortError') toast('That folder cannot be used. Pick or make a different one.'); return; }
+    Object.assign(folder, { dir, state: 'ok', files: [], saved: '' });
+    try { await remember(dir); } catch { /* still works until the page closes */ }
+    showFolder(); await readFolder();
+    if (info) info.file = '';
+    for (const x of localSaves()) if (!x.damaged) writeFolder({ ...x.info, file: '' }, x.meet); // gather every meet made so far
+    await folder.job; if (ui.tab === 'start') await readFolder();
+  }
+  async function readFolder() {
+    if (folder.state !== 'ok') return;
+    const files = [];
+    try {
+      for await (const h of folder.dir.values()) {
+        if (h.kind !== 'file' || !/^LaneSheet .*\.json$/.test(h.name)) continue;
+        try { const f = await h.getFile(); if (f.size > 2e7) continue; const o = JSON.parse(await f.text()), i = C.checkInfo(o.save); if (i.id) files.push({ info: i, meet: C.checkMeet(o), folder: true }); } catch { /* not a file LaneSheet can open */ }
+      }
+      folder.files = files;
+    } catch { folder.state = 'lost'; }
+    showFolder(); if (ui.tab === 'start' && !$('#dialog').open) render();
+  }
+  const fileText = (i, m) => { const { file, ...rest } = i; return JSON.stringify({ ...m, save: rest }, null, 1); };
+  function folderSoon() { clearTimeout(folder.timer); if (info && folder.state === 'ok') folder.timer = setTimeout(writeFolder, 700); }
+  // Writes run one at a time. The browser swaps the finished file in, so a crash cannot leave half a file.
+  function writeFolder(i = info, m = meet) {
+    clearTimeout(folder.timer);
+    if (!i || folder.state !== 'ok' || (isBlank(m) && !i.label)) return folder.job;
+    const text = fileText(i, m), name = C.saveFileName(i, m), dir = folder.dir;
+    return folder.job = folder.job.then(async () => {
+      try {
+        const w = await (await dir.getFileHandle(name, { create: true })).createWritable();
+        await w.write(text); await w.close();
+        if (i.file && i.file !== name) await dir.removeEntry(i.file).catch(() => {}); // the meet was renamed
+        if (i.file !== name) { i.file = name; noteFile(i.id, name); }
+        if (dir === folder.dir) { folder.state = 'ok'; folder.saved = new Date().toISOString(); }
+      } catch { if (dir === folder.dir) folder.state = 'lost'; }
+      showFolder();
+    });
+  }
+  // Records the file's name in the save without touching anything else, since the meet may have moved on.
+  function noteFile(id, name) {
+    if (id === info?.id) info.file = name;
+    try {
+      const raw = localStorage.getItem(SAVE + id), o = JSON.parse(raw); if (!o || (id === info?.id && revOf(raw) !== lastRev)) return;
+      const rev = store({ ...o.info, file: name }, o.meet); if (id === info?.id) lastRev = rev;
+    } catch { /* only the name is missing, and the next write finds it again */ }
+  }
+  function folderBox() {
+    if (!canFolder) return `<p>This browser cannot save to a folder by itself. Use Chrome or Edge for that, or press Save meet file.</p>`;
+    const name = folder.dir ? `<b>${esc(folder.dir.name || 'your folder')}</b>` : '';
+    const text = { '': 'Pick a folder and LaneSheet keeps a file for every meet there, updated after each change. Make a new one for this, such as a folder named LaneSheet inside Documents.', ask: `Your browser needs your OK again before LaneSheet can save to ${name}.`, ok: `Saving to ${name}.${folder.saved ? ` Last file saved at ${clock(folder.saved)}.` : ''}`,
+      lost: `LaneSheet cannot reach ${name}. It may have been moved or unplugged. The meet is still saved in this browser.` }[folder.state];
+    return `<p class="${folder.state === 'lost' || folder.state === 'ask' ? 'note' : ''}">${text}</p><div class="row">${folder.state === 'ask' || folder.state === 'lost' ? '<button class="main" data-act="reconnect">Reconnect folder</button>' : ''}<button data-act="pickFolder">${folder.dir ? 'Pick a different folder' : 'Pick a save folder'}</button>${folder.dir ? '<button data-act="stopFolder">Stop using a folder</button>' : ''}</div>`;
+  }
+  function showFolder() {
+    const b = $('#folderBox'); if (b) b.innerHTML = folderBox();
+    $('#folderNote').textContent = !info || !folder.dir ? '' : folder.state === 'ok' ? '+ folder' : 'Folder not connected';
+  }
+  const clock = iso => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const stamp = iso => iso ? `${new Date(iso).toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })}, ${clock(iso)}` : 'time not known';
+  const pcText = p => [p.name, p.system, p.number && 'computer ' + p.number].filter(Boolean).join(', ') || 'unknown computer';
+
+  function showSaved(now) {
+    $('#saved').textContent = saveProblem ? 'NOT SAVED' : !info ? '' : now ? 'Saved ' + clock(new Date()) : 'Autosave is on';
+    const html = [];
+    if (saveProblem === 'failed') html.push(`<div class="alarm"><span>Autosave is not working. Your changes will be lost if this page closes. Save the meet to a file now, and again after each event.</span>${info ? '<button data-act="export">Save meet file</button>' : ''}<button data-act="retry">Try autosave again</button></div>`);
+    if (saveProblem === 'conflict') html.push(`<div class="alarm"><span>This meet was changed in another window, so this window has stopped saving. Pick which copy to keep, then close the other window.</span><button data-act="useLatest">Use the other window’s copy</button><button data-act="useMine">Keep this copy</button></div>`);
+    if ($('#alarms').dataset.now !== html.join('')) { $('#alarms').innerHTML = html.join(''); $('#alarms').dataset.now = html.join(''); }
+    showFolder();
+  }
+  addEventListener('storage', e => { if (info && e.key === SAVE + info.id && e.newValue && revOf(e.newValue) !== lastRev) { saveProblem = 'conflict'; showSaved(); } });
+  addEventListener('beforeunload', e => { flush(); if (info && saveProblem) e.preventDefault(); });
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+  // Keeps a time that was typed but not yet confirmed with Enter.
+  function flush() {
+    const a = document.activeElement;
+    if (a && ['result', 'seed', 'seedSwimmer', 'meetName', 'meetDate', 'points', 'places', 'skip', 'label', 'pcName'].includes(a.dataset?.change) && a.value !== a.defaultValue) changes[a.dataset.change]?.(a);
+  }
+
+  let undo = null;
+  // Every change to the meet goes through here so it is always saved.
+  function change(fn, { say = '', undoable = false, quiet = false } = {}) {
+    const before = undoable ? JSON.stringify(meet) : null;
+    fn(); save(); undo = before;
+    toast(say, undoable);
+    if (!quiet) render();
+  }
+  function toast(text, canUndo) {
+    const t = $('#toast');
+    t.hidden = !text;
+    t.innerHTML = text ? `<span>${esc(text)}</span>${canUndo ? '<button data-act="undo">Undo</button>' : ''}<button data-act="closeToast">OK</button>` : '';
+    clearTimeout(toast.timer);
+    if (text && !canUndo) toast.timer = setTimeout(() => { t.hidden = true; }, 5000);
+  }
+
+  /* ---------- Dialogs ---------- */
+  function ask({ title, body = '', yes, no = 'Cancel', danger, form }) {
+    const d = $('#dialog'), back = document.activeElement?.id;
+    d.innerHTML = `<form method="dialog"><h2>${esc(title)}</h2>${body}<p class="err" id="formErr" role="alert"></p>
+      <div class="row end">${no ? `<button type="button" id="dlgNo">${esc(no)}</button>` : ''}<button id="dlgYes" class="${danger ? 'danger solid' : 'main'}">${esc(yes)}</button></div></form>`;
+    return new Promise(done => {
+      let over = false;
+      const end = result => { if (over) return; over = true; d.close(); d.innerHTML = ''; done(result); if (back) document.getElementById(back)?.focus(); };
+      // The close event can arrive late, when the next question is already open. Ignore it then.
+      d.onclose = () => { if (!d.open) end(false); };
+      if (no) $('#dlgNo').onclick = () => end(false);
+      d.firstChild.onsubmit = e => {
+        e.preventDefault();
+        const err = form ? form(d.firstChild) : '';
+        if (err) { $('#formErr').textContent = err; return; }
+        end(true);
+      };
+      d.showModal();
+      if (danger) $('#dlgNo').focus();
+    });
+  }
+  const tell = (title, body) => ask({ title, body, yes: 'OK', no: '' });
+
+  /* ---------- Shared pieces ---------- */
+  const byId = (list, id) => meet[list].find(x => x.id === id);
+  const eventsInOrder = () => [...meet.events].sort((a, b) => a.num - b.num);
+  const teamsInOrder = () => [...meet.teams].sort((a, b) => a.name.localeCompare(b.name));
+  const swimmersOf = teamId => meet.swimmers.filter(s => s.teamId === teamId).sort((a, b) => a.name.localeCompare(b.name));
+  const evTitle = ev => `Event ${ev.num}: ${C.eventName(meet, ev)}`;
+  const teamName = e => byId('teams', C.teamOf(meet, e)).name;
+  const entryName = e => e.swimmerId ? byId('swimmers', e.swimmerId).name : `${byId('teams', e.teamId).name} ${e.letter}`;
+  const entryAge = e => e.swimmerId ? byId('swimmers', e.swimmerId).age : '';
+  const legNames = e => e.legs.filter(Boolean).map(id => byId('swimmers', id).name);
+  const subName = e => e.swimmerId ? teamName(e) + ', age ' + entryAge(e) : legNames(e).join(', ') || 'Swimmers not listed';
+  const laneList = ev => { const n = Math.max(meet.lanes, ...(ev.heats || []).flat().map(s => s.lane)); return Array.from({ length: n }, (_, i) => i + 1); };
+  const next = (tab, label) => `<div class="next"><button class="main" data-act="go" data-tab="${tab}">Next: ${label}</button></div>`;
+  const goButton = (tab, label) => `<button class="main" data-act="go" data-tab="${tab}">${label}</button>`;
+  const pointsText = p => p.map((x, i) => `${ordinal(i + 1)} ${C.formatPoints(x)}`).join(', ') || 'none';
+
+  function picker(ev, status) {
+    const list = eventsInOrder(), i = list.indexOf(ev);
+    return `<div class="pick"><button data-act="pick" data-id="${i > 0 ? list[i - 1].id : ''}" ${i > 0 ? '' : 'disabled'} aria-label="Previous event">◀ Back</button>
+      <select id="pick" data-change="pick" aria-label="Event">${list.map(e => opt(e.id, `${e.num}. ${C.eventName(meet, e)} (${status(e)})`, ev.id)).join('')}</select>
+      <button data-act="pick" data-id="${i < list.length - 1 ? list[i + 1].id : ''}" ${i < list.length - 1 ? '' : 'disabled'} aria-label="Next event">Next ▶</button></div>`;
+  }
+  const seedStatus = ev => {
+    const s = C.eventStatus(meet, ev);
+    return s.state === 'empty' ? 'no entries' : !ev.heats ? 'not seeded' : ev.dirty ? 'entries changed' : s.state === 'done' ? 'done' : 'seeded';
+  };
+  const resultStatus = ev => {
+    const s = C.eventStatus(meet, ev);
+    return { empty: 'no entries', unseeded: 'not seeded', open: `${s.left} left`, done: 'done' }[s.state];
+  };
+  const current = () => byId('events', ui.eventId) || (ui.eventId = eventsInOrder()[0]?.id, byId('events', ui.eventId));
+  const noEvents = () => `<div class="box"><h2>No events yet</h2><p>Add the events for this meet first.</p>${goButton('events', 'Go to Events')}</div>`;
+  const head = (title, text, side = '') => `<div class="head"><div><h1>${title}</h1><p>${text}</p></div>${side ? `<div class="row">${side}</div>` : ''}</div>`;
+
+  /* ---------- Screens ---------- */
+  const screens = {
+    start() {
+      const list = allSaves();
+      const card = (x, first) => {
+        const i = x.info, m = x.meet, id = esc(i.id);
+        if (x.damaged) return `<section class="box savecard"><div><h2>Save ${id}</h2><p class="err">This save is damaged and cannot be opened.</p></div><div class="row"><button data-act="saveDamaged" data-id="${id}">Download the damaged copy</button><button class="danger" data-act="dropSave" data-id="${id}">Delete</button></div></section>`;
+        const done = m.entries.filter(e => e.result !== null).length;
+        return `<section class="box savecard"><div><h2>${esc(i.label || m.name || 'Untitled meet')}</h2>
+          <p>${esc([i.label && m.name, longDate(m.date), plural(m.swimmers.length, 'swimmer'), plural(m.events.length, 'event'), `${done} of ${plural(m.entries.length, 'result')} in`].filter(Boolean).join(' · '))}</p>
+          <p><b>Last saved ${esc(stamp(i.updated))}</b></p>
+          <p class="hint">Save ${id}${i.from ? `, copied from ${esc(i.from)}` : ''} · Started ${esc(stamp(i.created))} · ${esc(pcText(i.pc))}${x.folder ? ' · found in the save folder' : ''}</p></div>
+          <div class="row"><button class="${first ? 'main' : ''}" data-act="openSave" data-id="${id}" aria-label="Open ${esc(i.label || m.name || 'untitled meet')}, save ${id}">Open</button>${x.folder ? '' : `<button data-act="labelSave" data-id="${id}" id="lb-${id}">Label</button><button class="danger" data-act="dropSave" data-id="${id}">Delete</button>`}</div></section>`;
+      };
+      return head(list.length ? 'Which meet do you want to open?' : 'Welcome to LaneSheet', list.length ? 'The newest one is first.' : 'Start a meet, or try the practice meet to see how it works.') +
+      `<div class="row" style="margin-bottom:1.1rem"><button class="${list.length ? '' : 'main'}" data-act="newMeet">Start a new meet</button><button data-act="practice">Try a practice meet</button>
+        <label class="btn filebtn">Open meet file<input type="file" accept=".json,application/json" data-change="import"></label></div>
+      ${list.map((x, n) => card(x, n === 0)).join('')}
+      <div class="box"><h2>Save folder</h2><div id="folderBox">${folderBox()}</div></div>
+      <div class="box"><h2>This computer</h2><p>${esc(pcInfo().system)}. LaneSheet gave it the number <b>${pc.number}</b>, which starts every save number made here.</p>
+        <label class="f">Name for this computer (optional)<input id="pcName" value="${esc(pc.name)}" placeholder="Pool deck laptop" data-change="pcName" maxlength="60" autocomplete="off"></label></div>`;
+    },
+
+    meet() {
+      const pts = (k, label) => `<h3>${label}</h3><div class="points">${meet.points[k].map((p, i) =>
+        `<label class="f">${ordinal(i + 1)}<input id="p-${k}-${i}" inputmode="decimal" value="${C.formatPoints(p)}" data-change="points" data-k="${k}" data-i="${i}"></label>`).join('')}
+        <button data-act="addPlace" data-k="${k}" id="ap-${k}">Add a place</button>${meet.points[k].length ? `<button data-act="cutPlace" data-k="${k}" id="cp-${k}">Remove last</button>` : ''}</div><p class="err" id="err-${k}" role="alert"></p>`;
+      return head('Set up the meet', 'Fill this in, then work through the steps across the top from left to right.') +
+      `<div class="box"><h2>Meet details</h2><div class="row">
+        <label class="f w">Meet name<input id="m-name" value="${esc(meet.name)}" data-change="meetName" maxlength="80" autocomplete="off"></label>
+        <label class="f">Date<input id="m-date" type="date" value="${meet.date}" data-change="meetDate"></label>
+        <label class="f">Pool length<select id="m-course" data-change="course">${Object.entries(C.COURSES).map(([k, v]) => opt(k, v[0], meet.course)).join('')}</select></label>
+        <label class="f">Lanes<select id="m-lanes" data-change="lanes">${opt(6, '6 lanes', meet.lanes)}${opt(8, '8 lanes', meet.lanes)}</select></label></div></div>
+      <div class="box"><h2>Points for each place</h2>${pts('ind', 'Individual events')}${pts('relay', 'Relay events')}</div>
+      <div class="box"><h2>Save ${esc(info.id)}</h2><p>LaneSheet saves after every change. The label is how you find this meet when you open LaneSheet again.</p>
+        <div class="row"><label class="f w">Label (optional)<input id="m-label" value="${esc(info.label)}" placeholder="${esc(meet.name || 'Morning session')}" data-change="label" maxlength="60" autocomplete="off"></label>
+        <button data-act="copySave">Save a labeled copy</button><button data-act="export">Save meet file</button></div>
+        <p class="hint" style="margin-top:.8rem">Started ${esc(stamp(info.created))} on ${esc(pcText(info.pc))}.</p></div>
+      <div class="box"><h2>Save folder</h2><div id="folderBox">${folderBox()}</div></div>` + next('swimmers', 'Swimmers');
+    },
+
+    swimmers() {
+      const team = byId('teams', ui.team) ? ui.team : '';
+      const shown = team ? [byId('teams', team)] : teamsInOrder();
+      return head('Teams and swimmers', 'Import a list from a spreadsheet, or add swimmers one at a time.') +
+      `<div class="box"><h2>Import a list</h2><p>Save your spreadsheet as CSV with the headings Name, Age, Gender, Team. New teams are added for you.</p>
+        <div class="row"><label class="btn filebtn">Import CSV<input type="file" accept=".csv,text/csv,text/plain" data-change="csv"></label><button data-act="sampleCsv">Download a sample CSV</button></div></div>
+      <div class="box"><h2>Add a team</h2><form class="row" data-submit="addTeam"><label class="f w">Team name<input name="name" id="t-name" maxlength="60" autocomplete="off"></label><button class="main">Add team</button></form><p class="err" id="err-team" role="alert"></p></div>
+      ${meet.teams.length ? `<div class="box"><h2>Add a swimmer</h2><form class="row" data-submit="addSwimmer">${swimmerFields({ teamId: ui.lastTeam })}<button class="main">Add swimmer</button></form><p class="err" id="err-swimmer" role="alert"></p></div>
+      <div class="row" style="margin-bottom:1rem"><label class="f">Show team<select id="teamFilter" data-change="teamFilter">${opt('', 'All teams', team)}${teamsInOrder().map(t => opt(t.id, t.name, team)).join('')}</select></label>
+      <label class="f w">Find a swimmer<input id="find" type="search" data-input="find" autocomplete="off"></label></div>` : ''}
+      ${shown.map(t => { const sw = swimmersOf(t.id); return `<section class="box"><div class="head"><h2>${esc(t.name)} <span class="hint">(${plural(sw.length, 'swimmer')})</span></h2>
+        <div class="row"><button data-act="editTeam" data-id="${t.id}" id="et-${t.id}">Rename</button><button class="danger" data-act="dropTeam" data-id="${t.id}">Delete team</button></div></div>
+        ${sw.length ? `<div class="scroll"><table><thead><tr><th>Name</th><th>Age</th><th>Gender</th><th></th></tr></thead><tbody>${sw.map(s =>
+          `<tr data-find="${esc(C.key(s.name))}"><td><b>${esc(s.name)}</b></td><td>${s.age}</td><td>${s.gender === 'F' ? 'Girl' : 'Boy'}</td><td class="acts"><button data-act="editSwimmer" data-id="${s.id}" id="es-${s.id}" aria-label="Edit ${esc(s.name)}">Edit</button> <button class="danger" data-act="dropSwimmer" data-id="${s.id}" aria-label="Delete ${esc(s.name)}">Delete</button></td></tr>`).join('')}</tbody></table></div>` : '<p>No swimmers yet.</p>'}</section>`; }).join('')}` + next('events', 'Events');
+    },
+
+    events() {
+      const list = eventsInOrder();
+      return head('Events', 'Add the events in the order they will be swum.') +
+      `<div class="box"><h2>Add an event</h2><form data-submit="addEvent">${eventFields(ui.eventDraft || { gender: 'F', ageMin: null, ageMax: 8, distance: 25, stroke: 'FR', relay: false }, Math.min(999, 1 + Math.max(0, ...meet.events.map(e => e.num))))}
+        <div class="row" style="margin-top:.8rem"><button class="main">Add event</button></div></form><p class="err" id="err-event" role="alert"></p></div>
+      ${list.length ? `<div class="box scroll"><table><thead><tr><th>No.</th><th>Event</th><th>Entries</th><th></th></tr></thead><tbody>${list.map(ev =>
+        `<tr><td><span class="block">${ev.num}</span></td><td><b>${esc(C.eventName(meet, ev))}</b></td><td>${C.entriesOf(meet, ev.id).length}</td><td class="acts"><button data-act="editEvent" data-id="${ev.id}" id="ee-${ev.id}" aria-label="Edit event ${ev.num}">Edit</button> <button class="danger" data-act="dropEvent" data-id="${ev.id}" aria-label="Delete event ${ev.num}">Delete</button></td></tr>`).join('')}</tbody></table></div>` : ''}` + next('entries', 'Entries');
+    },
+
+    entries() {
+      const ev = current(); if (!ev) return head('Entries', 'Choose who swims in each event.') + noEvents();
+      const es = C.entriesOf(meet, ev.id);
+      const top = head('Entries', ev.relay ? 'Add each relay team, then its best time. Leave the time blank if there is none.' : 'Press the button beside each person who will swim this event. Leave the seed time blank if they have none.') + picker(ev, e => plural(C.entriesOf(meet, e.id).length, 'entry', 'entries'));
+      if (!meet.teams.length) return top + `<div class="box"><p>Add teams and swimmers first.</p>${goButton('swimmers', 'Go to Swimmers')}</div>`;
+      const stale = ev.dirty ? `<p class="note">The heats for this event were made before the latest changes. Check them on the Heats screen.</p>` : '';
+      if (ev.relay) return top + stale + `<div class="box"><h2>Add a relay team</h2><div class="row">${teamsInOrder().map(t => `<button data-act="addRelay" data-id="${t.id}" id="ar-${t.id}">${esc(t.name)}</button>`).join('')}</div></div>
+        ${es.map(e => {
+          const taken = new Set(es.flatMap(x => x === e ? [] : x.legs));
+          return `<section class="box"><div class="head"><h2>${esc(entryName(e))}</h2><button class="danger" data-act="dropEntry" data-id="${e.id}">Remove relay</button></div>
+          <div class="row"><label class="f n">Seed time<input id="sd-${e.id}" value="${e.seed === null ? '' : C.formatTime(e.seed)}" placeholder="NT" data-change="seed" data-id="${e.id}" autocomplete="off"></label>
+          ${e.legs.map((l, i) => `<label class="f">Swimmer ${i + 1}<select id="lg-${e.id}-${i}" data-change="leg" data-id="${e.id}" data-i="${i}">${opt('', 'Not listed', l)}${swimmersOf(e.teamId).filter(s => s.id === l || (['', 'up'].includes(C.fit(ev, s)) && !taken.has(s.id) && !e.legs.includes(s.id))).map(s => opt(s.id, `${s.name}, ${s.age}`, l)).join('')}</select></label>`).join('')}</div>
+          <p class="err" id="msg-${e.id}" role="alert"></p>${e.legs.filter(Boolean).map(id => byId('swimmers', id)).filter(s => !['', 'up'].includes(C.fit(ev, s))).map(s => `<p class="note">${esc(s.name)}: ${C.fit(ev, s)}.</p>`).join('')}</section>`;
+        }).join('')}` + next('heats', 'Heats');
+      const mine = new Map(es.map(e => [e.swimmerId, e]));
+      const groups = teamsInOrder().map(t => [t, swimmersOf(t.id).filter(s => mine.has(s.id) || C.fit(ev, s) === '' || (ui.younger && C.fit(ev, s) === 'up'))]).filter(g => g[1].length);
+      return top + stale + (ev.ageMin !== null ? `<label class="check"><input type="checkbox" id="younger" data-change="younger" ${ui.younger ? 'checked' : ''}>Also show younger swimmers who want to swim up</label>` : '') +
+        (groups.length ? '' : `<div class="box"><h2>No swimmers fit this event</h2><p>Check the event’s age group and the swimmers’ ages and genders.</p></div>`) +
+        groups.map(([t, sw]) => `<section class="box"><h2>${esc(t.name)}</h2>${sw.map(s => {
+          const e = mine.get(s.id), f = C.fit(ev, s);
+          return `<div class="enter"><button data-act="toggleEntry" data-id="${s.id}" id="tg-${s.id}" aria-pressed="${!!e}" aria-label="${e ? 'Remove' : 'Enter'} ${esc(s.name)}">${e ? '✓ Entered' : 'Enter swimmer'}</button>
+          <span class="who"><b>${esc(s.name)}</b>, ${s.age} ${f ? `<span class="tag">${f === 'up' ? 'Swimming up' : f}</span>` : ''}</span>
+          <input id="sd-${s.id}" aria-label="Seed time for ${esc(s.name)}" placeholder="${e ? 'NT' : 'Seed time'}" value="${e && e.seed !== null ? C.formatTime(e.seed) : ''}" data-change="seedSwimmer" data-id="${s.id}" autocomplete="off"><span class="msg err" id="msg-${s.id}" role="alert"></span></div>`;
+        }).join('')}</section>`).join('') + next('heats', 'Heats');
+    },
+
+    heats() {
+      const ev = current(); if (!ev) return head('Heats', '') + noEvents();
+      const ready = needSeeding(), es = C.entriesOf(meet, ev.id), loose = es.filter(e => !C.isSeeded(ev, e.id));
+      const small = ev.heats && es.length > 2 && ev.heats.some(h => h.length < 3);
+      return head('Heats', 'LaneSheet sorts swimmers into heats by seed time. The fastest heat swims last.',
+        (ready.length ? `<button class="main" data-act="seedAll" id="seedAll">Seed ${plural(ready.length, 'event')}</button>` : '') + `<button data-act="toPrint" data-kind="heats">Print heat sheets</button>`) + picker(ev, seedStatus) +
+        (ev.dirty ? `<p class="note"><b>Entries or lanes changed after this event was seeded.</b> Seed it again, or leave the heats as they are.${small ? ' One heat now has fewer than 3 swimmers.' : ''}</p>` : '') +
+        `<div class="head"><h2>${esc(evTitle(ev))}</h2>${es.length ? `<button class="${ev.heats ? '' : 'main'}" data-act="seed" id="seedOne">${ev.heats ? 'Seed this event again' : 'Seed this event'}</button>` : ''}</div>` +
+        (!es.length ? `<div class="box"><p>Nobody is entered in this event.</p>${goButton('entries', 'Go to Entries')}</div>` : '') +
+        (ev.heats && loose.length ? `<div class="box"><h2>Late entries</h2><p>These are not in a heat yet. Put each one in an open lane, or seed the event again.</p>${loose.map(e => `<div class="row mid"><b class="f w">${esc(entryName(e))} <span class="hint">${C.formatSeed(e.seed)}</span></b><label class="f">Lane<select data-change="place" data-id="${e.id}" id="pl-${e.id}">${opt('', 'Choose a lane', '')}${ev.heats.flatMap((h, hi) => Array.from({ length: meet.lanes }, (_, i) => i + 1).filter(l => !h.some(s => s.lane === l)).map(l => opt(`${hi},${l}`, `Heat ${hi + 1}, lane ${l}`, ''))).join('')}${opt('new', `New heat ${ev.heats.length + 1} at the end`, '')}</select></label></div>`).join('')}</div>` : '') +
+        (ev.heats ? `<div class="heats">${ev.heats.map((h, hi) => `<section class="box"><h3>Heat ${hi + 1} of ${ev.heats.length}</h3><table><tbody>${laneList(ev).map(l => {
+          const s = h.find(s => s.lane === l), e = s && byId('entries', s.entryId);
+          return `<tr><td style="width:3.2rem"><span class="block ${e ? '' : 'open'}">${l}</span></td><td>${e ? `<b>${esc(entryName(e))}</b><br><span class="hint">${esc(subName(e))}</span>` : '<span class="hint">Open</span>'}</td><td class="num">${e ? C.formatSeed(e.seed) : ''}</td></tr>`;
+        }).join('')}</tbody></table></section>`).join('')}</div>` : '') + next('results', 'Results');
+    },
+
+    results() {
+      const ev = current(); if (!ev) return head('Results', '') + noEvents();
+      const top = head('Results', 'Type a time without punctuation: 10532 becomes 1:05.32. Press Enter to go to the next lane. D is DQ, N is a no show.') + picker(ev, resultStatus);
+      if (!ev.heats) return top + `<div class="box"><h2>This event has no heats yet</h2><p>${C.entriesOf(meet, ev.id).length ? 'Seed it before entering results.' : 'Nobody is entered in it.'}</p>${goButton(C.entriesOf(meet, ev.id).length ? 'heats' : 'entries', C.entriesOf(meet, ev.id).length ? 'Go to Heats' : 'Go to Entries')}</div>`;
+      const loose = C.entriesOf(meet, ev.id).filter(e => !C.isSeeded(ev, e.id)).length;
+      ui.heat = Math.min(ui.heat, ev.heats.length - 1);
+      const h = ev.heats[ui.heat];
+      return top + (loose ? `<p class="note">${plural(loose, 'late entry is', 'late entries are')} not in a heat. Give each one a lane on the Heats screen.</p>` : '') +
+        `<div class="heatbar" role="group" aria-label="Heats">${ev.heats.map((_, i) => `<button data-act="heat" data-i="${i}" id="ht-${i}" aria-pressed="${i === ui.heat}">Heat ${i + 1}<span id="hd-${i}">${heatDone(ev, i) ? ' ✓' : ''}</span></button>`).join('')}</div>
+        <div class="box"><h2>Event ${ev.num}, heat ${ui.heat + 1} of ${ev.heats.length}</h2><p class="hint">${esc(C.eventName(meet, ev))}</p>
+        ${laneList(ev).map(l => {
+          const s = h.find(s => s.lane === l), e = s && byId('entries', s.entryId);
+          if (!e) return `<div class="lane"><span class="block open">${l}</span><span class="hint">Empty lane</span></div>`;
+          return `<div class="lane ${e.result === null ? '' : 'done'}" id="ln-${e.id}"><span class="block">${l}</span><span class="who"><b>${esc(entryName(e))}</b><span class="hint">${esc(subName(e))}</span></span>
+            <span class="num seed"><span class="hint">Seed</span> ${C.formatSeed(e.seed)}</span>
+            <input class="time" id="rs-${e.id}" aria-label="Lane ${l}, ${esc(entryName(e))}, time" aria-describedby="msg-${e.id}" value="${C.formatResult(e.result)}" data-change="result" data-id="${e.id}" inputmode="decimal" autocomplete="off" spellcheck="false">
+            <span class="quick">${['DQ', 'NS'].map(q => `<button data-act="quick" data-q="${q}" data-id="${e.id}" id="${q}-${e.id}" tabindex="-1" aria-pressed="${e.result === q}" aria-label="${q === 'DQ' ? 'Disqualify' : 'No show'}: ${esc(entryName(e))}">${q}</button>`).join('')}</span>
+            <span class="msg err" id="msg-${e.id}" role="status">${esc(C.oddTime(e.result, e.seed, ev.distance))}</span></div>`;
+        }).join('')}
+        <div class="next"><button class="main" data-act="nextHeat" id="nextHeat">${nextStep(ev).label}</button></div></div>
+        <div class="box" id="ranking">${ranking(ev)}</div>` + next('scores', 'Scores');
+    },
+
+    scores() {
+      const open = meet.events.filter(ev => ['unseeded', 'open'].includes(C.eventStatus(meet, ev).state)).sort((a, b) => a.num - b.num);
+      const scored = meet.events.filter(ev => C.eventStatus(meet, ev).state === 'done').length;
+      return head('Team scores', `Individual points: ${pointsText(meet.points.ind)}. Relay points: ${pointsText(meet.points.relay)}.`, '<button data-act="toPrint" data-kind="scores">Print team scores</button>') +
+        (open.length ? `<p class="note"><b>These scores are not final.</b> Still waiting for results in event ${open.map(e => e.num).join(', ')}.</p>` : scored ? '<p class="note good"><b>All results are in. These scores are final.</b></p>' : '') +
+        (meet.teams.length ? `<div class="box scroll" style="font-size:1.15rem">${scoreTable()}</div>` : `<div class="box"><p>No teams yet.</p></div>`) + next('print', 'Print');
+    },
+
+    print() {
+      const kinds = [['heats', 'Heat sheets'], ['results', 'Results'], ['scores', 'Team scores'], ['labels', 'Award labels']];
+      const paper = papers[ui.kind]();
+      return head('Print', 'Choose what to print, check the preview, then press Print.') +
+      `<div class="box"><div class="heatbar" role="group" aria-label="What to print">${kinds.map(([k, l]) => `<button data-act="kind" data-kind="${k}" id="kd-${k}" aria-pressed="${ui.kind === k}">${l}</button>`).join('')}</div>
+        <div class="row">${ui.kind === 'scores' ? '' : `<label class="f w">Events<select id="printEvent" data-change="printEvent">${opt('', ui.kind === 'labels' ? 'All finished events' : 'All events', ui.printEvent)}${eventsInOrder().map(e => opt(e.id, `${e.num}. ${C.eventName(meet, e)}`, ui.printEvent)).join('')}</select></label>`}
+        ${ui.kind === 'heats' ? `<label class="check"><input type="checkbox" id="write" data-change="write" ${ui.write ? 'checked' : ''}>Large print with a space to write each time</label>` : ''}
+        ${ui.kind === 'labels' ? `<label class="f w">Label sheet<select id="labels" data-change="labels">${opt('30', '30 on a page (2⅝ × 1 in)', ui.labels)}${opt('10', '10 on a page (4 × 2 in)', ui.labels)}</select></label>
+          <label class="f">Places to award<input id="places" type="number" min="1" max="99" value="${ui.places}" data-change="places"></label><label class="f">Used labels to skip<input id="skip" type="number" min="0" max="${ui.labels - 1}" value="${ui.skip}" data-change="skip"></label>` : ''}
+        <button class="main" data-act="print" ${paper.html ? '' : 'disabled'}>Print</button></div>
+        ${ui.kind === 'labels' ? '<p class="hint" style="margin-top:.8rem">Use US Letter label sheets. In the print window set the scale to 100% and turn off headers and footers. Try one page on plain paper first.</p>' : ''}</div>
+      <div id="preview">${preview(paper)}</div>`;
+    }
+  };
+  const preview = paper => `${paper.warn.map(w => `<p class="note">${esc(w)}</p>`).join('')}
+      ${paper.html ? `<div class="scroll" id="paperwrap"><div id="paper" class="${ui.kind === 'labels' ? 'labels' : ''}">${paper.html}</div></div>` : `<div class="box"><p>${paper.none}</p></div>`}`;
+  function showPaper(field, value) {
+    const paper = papers[ui.kind]();
+    field.value = field.defaultValue = value;
+    $('#preview').innerHTML = preview(paper); $('[data-act=print]').disabled = !paper.html;
+    document.body.classList.toggle('haspaper', !!paper.html);
+  }
+
+  function swimmerFields(s) {
+    return `<label class="f w">Name<input name="name" id="s-name" value="${esc(s.name || '')}" maxlength="60" autocomplete="off"></label>
+      <label class="f n">Age<input name="age" value="${s.age || ''}" inputmode="numeric" autocomplete="off"></label>
+      <label class="f">Gender<select name="gender">${opt('', 'Choose', s.gender)}${opt('F', 'Girl', s.gender)}${opt('M', 'Boy', s.gender)}</select></label>
+      <label class="f w">Team<select name="team">${meet.teams.length > 1 ? opt('', 'Choose', s.teamId) : ''}${teamsInOrder().map(t => opt(t.id, t.name, s.teamId)).join('')}</select></label>`;
+  }
+  // Returns an error message, or passes good values to use().
+  function readSwimmer(form, selfId, use) {
+    const name = C.clean(form.name.value), age = C.parseAge(form.age.value), gender = C.parseGender(form.gender.value), teamId = form.team.value;
+    const err = !name ? 'Type the swimmer’s name.' : age.error || (gender.error && 'Choose girl or boy.') || (!teamId && 'Choose a team.') ||
+      (meet.swimmers.some(s => s.id !== selfId && s.teamId === teamId && C.key(s.name) === C.key(name)) && `${name} is already on this team.`);
+    if (err) return err;
+    use({ name, age: age.value, gender: gender.value, teamId }); return '';
+  }
+  const AGES = [[null, 6], [null, 8], [9, 10], [11, 12], [13, 14], [15, 18], [null, null]];
+  function eventFields(ev, num, locked) {
+    const preset = AGES.findIndex(a => a[0] === ev.ageMin && a[1] === ev.ageMax);
+    return `<div class="row"><label class="f n">Event no.<input name="num" value="${num}" inputmode="numeric" autocomplete="off"></label>
+      <label class="f">Type<select name="relay" data-change="eventKind" ${locked ? 'disabled' : ''}>${opt('', 'Individual', ev.relay || '')}${opt('true', 'Relay', ev.relay)}</select></label>
+      <label class="f">Gender<select name="gender">${Object.entries(C.GENDERS).map(([k, v]) => opt(k, v, ev.gender)).join('')}</select></label>
+      <label class="f" style="min-width:9.5rem">Age group<select name="ages" data-change="eventAges">${AGES.map((a, i) => opt(i, C.ageLabel(...a), preset)).join('')}${opt(-1, 'Other ages', preset)}</select></label>
+      <span class="row other" ${preset < 0 ? '' : 'hidden'}><label class="f n">Youngest<input name="ageMin" value="${preset < 0 ? ev.ageMin ?? '' : ''}" inputmode="numeric" placeholder="Any" autocomplete="off"></label><label class="f n">Oldest<input name="ageMax" value="${preset < 0 ? ev.ageMax ?? '' : ''}" inputmode="numeric" placeholder="Any" autocomplete="off"></label></span>
+      <label class="f n">Distance (${C.COURSES[meet.course][1]})<input name="distance" value="${ev.distance}" inputmode="numeric" autocomplete="off"></label>
+      <label class="f w">Stroke<select name="stroke">${strokeOptions(ev.relay, ev.stroke)}</select></label></div>`;
+  }
+  const strokeOptions = (relay, now) => Object.entries(relay ? C.RELAY_STROKES : C.STROKES).map(([k, v]) => opt(k, v, now)).join('');
+  function readEvent(form, selfId, use) {
+    const int = (el, lo, hi) => /^\d+$/.test(el.value.trim()) && +el.value >= lo && +el.value <= hi ? +el.value : NaN;
+    const num = int(form.num, 1, 999), distance = int(form.distance, 1, 5000);
+    let [ageMin, ageMax] = AGES[form.ages.value] || [];
+    if (+form.ages.value < 0) [ageMin, ageMax] = [form.ageMin, form.ageMax].map(el => el.value.trim() ? int(el, 1, 99) : null);
+    if (isNaN(num)) return 'The event number must be from 1 to 999.';
+    if (meet.events.some(e => e.id !== selfId && e.num === num)) return `Event ${num} already exists. Pick another number.`;
+    if (Number.isNaN(ageMin) || Number.isNaN(ageMax)) return 'Ages must be whole numbers from 1 to 99, or blank.';
+    if (ageMin !== null && ageMax !== null && ageMin > ageMax) return 'The youngest age is higher than the oldest age.';
+    if (isNaN(distance)) return 'Type the distance as a whole number, like 50.';
+    use({ num, gender: form.gender.value, ageMin, ageMax, distance, stroke: form.stroke.value, relay: form.relay.value === 'true' }); return '';
+  }
+
+  const needSeeding = () => meet.events.filter(ev => { const es = C.entriesOf(meet, ev.id); return es.length && (!ev.heats || ev.dirty) && es.every(e => e.result === null); });
+  const heatDone = (ev, i) => ev.heats[i].every(s => byId('entries', s.entryId).result !== null);
+  function nextStep(ev) {
+    if (ui.heat < ev.heats.length - 1) return { label: `Next: Heat ${ui.heat + 2}`, go: () => { ui.heat++; } };
+    const list = eventsInOrder(), later = list.slice(list.indexOf(ev) + 1).find(e => e.heats);
+    return later ? { label: `Next: Event ${later.num}`, go: () => { ui.eventId = later.id; ui.heat = 0; } } : { label: 'Finished: see the scores', go: () => { ui.tab = 'scores'; } };
+  }
+  function ranking(ev) {
+    const s = C.eventStatus(meet, ev);
+    return `<h2>${s.left ? 'Places so far' : 'Final places'}</h2><p>${s.left ? `Still waiting for ${s.left} of ${s.count}. Places and points can change.` : 'Every result is in.'}</p>` + (s.left === s.count ? '' : `<div class="scroll">${resultTable(ev)}</div>`);
+  }
+  const placeText = r => r.place || (r.entry.result === null ? '' : r.entry.result);
+  function resultTable(ev, paper) {
+    return `<table><thead><tr><th>Place</th><th>${ev.relay ? 'Relay' : 'Name'}</th>${ev.relay ? '' : '<th>Age</th><th>Team</th>'}<th class="num">Seed</th><th class="num">Time</th><th class="num">Points</th></tr></thead><tbody>${C.rankEvent(meet, ev).filter(r => paper || r.entry.result !== null).map(r => {
+      const e = r.entry;
+      return `<tr><td><b>${placeText(r)}</b></td><td><b>${esc(entryName(e))}</b>${ev.relay && legNames(e).length ? `<div class="legs">${esc(legNames(e).join(', '))}</div>` : ''}</td>${ev.relay ? '' : `<td>${entryAge(e)}</td><td>${esc(teamName(e))}</td>`}<td class="num">${C.formatSeed(e.seed)}</td><td class="num"><b>${typeof e.result === 'number' ? C.formatTime(e.result) : ''}</b></td><td class="num">${r.points ? C.formatPoints(r.points) : ''}</td></tr>`;
+    }).join('')}</tbody></table>`;
+  }
+  const scoreTable = () => `<table><thead><tr><th>Place</th><th>Team</th><th class="num">Individual</th><th class="num">Relay</th><th class="num">Total</th></tr></thead><tbody>${C.teamScores(meet).map(r =>
+    `<tr><td><b>${r.place}</b></td><td><b>${esc(r.name)}</b></td><td class="num">${C.formatPoints(r.ind)}</td><td class="num">${C.formatPoints(r.relay)}</td><td class="num"><b>${C.formatPoints(r.total)}</b></td></tr>`).join('')}</tbody></table>`;
+
+  /* ---------- Paper ---------- */
+  const printEvents = () => eventsInOrder().filter(e => !byId('events', ui.printEvent) || e.id === ui.printEvent);
+  const paperHead = title => `<h1>${esc(meet.name || 'Swim meet')}</h1><p class="sub">${esc([title, longDate(meet.date), C.COURSES[meet.course][0]].filter(Boolean).join(' · '))}</p>`;
+  const nums = l => (l.length === 1 ? 'Event ' : 'Events ') + l.map(e => e.num).join(', ');
+  const papers = {
+    heats() {
+      const evs = printEvents(), ok = evs.filter(e => e.heats), warn = [];
+      const un = evs.filter(e => !e.heats && C.entriesOf(meet, e.id).length), old = ok.filter(e => e.dirty);
+      if (un.length) warn.push(`${nums(un)} left out: not seeded yet.`);
+      if (old.length) warn.push(`${nums(old)}: entries or lanes changed after seeding. Check the heats before you print.`);
+      return { warn, none: 'There are no heats to print. Seed the events on the Heats screen.', html: ok.length && paperHead('Heat sheet') + `<div class="${ui.write ? 'deck' : 'cols'}">${ok.map(ev =>
+        `<section class="ev"><h2>${esc(evTitle(ev))}</h2>${ev.heats.map((h, hi) => `<div class="ht"><h3>Heat ${hi + 1} of ${ev.heats.length}</h3><table><thead><tr><th>Lane</th><th>${ev.relay ? 'Relay' : 'Name'}</th>${ev.relay ? '' : '<th>Age</th><th>Team</th>'}<th class="num">Seed</th>${ui.write ? '<th>Time</th>' : ''}</tr></thead><tbody>${h.map(s => {
+          const e = byId('entries', s.entryId);
+          return `<tr><td><b>${s.lane}</b></td><td><b>${esc(entryName(e))}</b>${ev.relay && legNames(e).length ? `<div class="legs">${esc(legNames(e).join(', '))}</div>` : ''}</td>${ev.relay ? '' : `<td>${entryAge(e)}</td><td>${esc(teamName(e))}</td>`}<td class="num">${C.formatSeed(e.seed)}</td>${ui.write ? '<td class="write"></td>' : ''}</tr>`;
+        }).join('')}</tbody></table></div>`).join('')}</section>`).join('')}</div>` };
+    },
+    results() {
+      const evs = printEvents(), any = evs.filter(e => C.entriesOf(meet, e.id).some(x => x.result !== null)), part = any.filter(e => C.eventStatus(meet, e).left), none = evs.filter(e => !any.includes(e) && C.entriesOf(meet, e.id).length), warn = [];
+      if (part.length) warn.push(`${nums(part)}: some results are missing, so places can change.`);
+      if (none.length) warn.push(`${nums(none)} left out: no results yet.`);
+      return { warn, none: 'There are no results to print yet.', html: any.length && paperHead('Results') + any.map(ev => `<section class="ev"><h2>${esc(evTitle(ev))}${part.includes(ev) ? ' (not final)' : ''}</h2>${resultTable(ev, true)}</section>`).join('') };
+    },
+    scores() {
+      const open = meet.events.filter(ev => ['unseeded', 'open'].includes(C.eventStatus(meet, ev).state)).sort((a, b) => a.num - b.num);
+      return { warn: open.length ? [`These scores are not final. Waiting for ${nums(open)}.`] : [], none: 'There are no teams yet.', html: meet.teams.length && paperHead(open.length ? 'Team scores (not final)' : 'Final team scores') + scoreTable() };
+    },
+    labels() {
+      const evs = printEvents().filter(e => C.entriesOf(meet, e.id).length), done = evs.filter(e => C.eventStatus(meet, e).state === 'done'), wait = evs.filter(e => !done.includes(e)), warn = [];
+      if (wait.length) warn.push(`${nums(wait)} left out: results are not finished.`);
+      const labels = done.flatMap(ev => C.rankEvent(meet, ev).filter(r => r.place && r.place <= ui.places).flatMap(r => {
+        const e = r.entry, foot = [meet.name, longDate(meet.date)].filter(Boolean).join(', ');
+        const one = name => ({ p: `${ordinal(r.place)} place · ${C.formatTime(e.result)}`, name: name || entryName(e), team: name ? entryName(e) : e.swimmerId ? teamName(e) : '', ev: C.eventName(meet, ev).replace('Individual Medley', 'IM'), foot });
+        // One label for each of the four relay swimmers. Unlisted swimmers get a label with the team name.
+        return ev.relay ? e.legs.map(l => one(l && byId('swimmers', l).name)) : [{ ...one(entryName(e)), team: teamName(e) }];
+      }));
+      const big = ui.labels === '10', per = big ? 10 : 30, cols = big ? 2 : 3, w = big ? 4 : 2.625, h = big ? 2 : 1, left = big ? .15625 : .1875, gap = big ? .1875 : .125, size = big ? 15 : 9;
+      const cells = [...Array(ui.skip).fill(null), ...labels], sheets = [];
+      for (let i = 0; i < cells.length; i += per) sheets.push(`<div class="sheet">${cells.slice(i, i + per).map((l, j) => l ? `<div class="label" style="left:${left + (j % cols) * (w + gap)}in;top:${.5 + Math.floor(j / cols) * h}in;width:${w}in;height:${h}in;font-size:${size}pt"><div class="p">${esc(l.p)}</div><div class="p">${esc(l.name)}</div>${l.team ? `<div>${esc(l.team)}</div>` : ''}<div>${esc(l.ev)}</div><div style="font-size:.85em">${esc(l.foot)}</div></div>` : '').join('')}</div>`);
+      return { warn, none: 'No labels yet. Labels appear when an event has all its results.', html: labels.length && sheets.join('') };
+    }
+  };
+
+  /* ---------- Drawing ---------- */
+  function render() {
+    const el = document.activeElement, id = el && $('#main').contains(el) ? el.id : '';
+    $('#main').innerHTML = screens[ui.tab]();
+    $('#nav').hidden = $('#home').hidden = !info;
+    $('#nav').innerHTML = TABS.map(([k, l]) => `<a href="#${k}" ${k === ui.tab ? 'aria-current="page"' : ''}>${l}</a>`).join('');
+    showName();
+    $('#saveNo').textContent = info ? 'Save ' + info.id : '';
+    document.title = (meet.name ? meet.name + ' · ' : '') + 'LaneSheet';
+    document.body.classList.toggle('haspaper', !!$('#paper'));
+    pageStyle.textContent = `@page{size:${ui.tab === 'print' && ui.kind === 'labels' ? 'letter;margin:0' : 'auto;margin:.5in'}}`;
+    if (id) { const f = document.getElementById(id); if (f && !f.disabled) { f.focus({ preventScroll: true }); } }
+  }
+  const showName = () => { $('#meetName').textContent = info ? info.label || meet.name : ''; };
+  const pageStyle = document.head.appendChild(document.createElement('style'));
+  function go(tab) {
+    ui.tab = tab; toast('');
+    if (location.hash.slice(1) !== tab) location.hash = tab;
+    render(); scrollTo(0, 0);
+    if (tab === 'results') focusLane();
+  }
+  function fromHash() { const t = location.hash.slice(1); if (!info || t === 'start') { if (ui.tab !== 'start') goStart(); return; } if (TABS.some(x => x[0] === t) && t !== ui.tab) go(t); }
+  addEventListener('hashchange', fromHash);
+  // Puts the cursor in the first lane that still needs a time.
+  function focusLane() { const all = $$('.lane .time'), t = all.find(i => !i.value) || all[0]; if (t) { t.focus(); t.select(); } }
+  const setMsg = (id, text) => { const m = document.getElementById('msg-' + id); if (m) m.textContent = text; };
+
+  function commitResult(inp, raw = inp.value) {
+    const e = byId('entries', inp.dataset.id), row = $('#ln-' + e.id), ev = byId('events', e.eventId), r = C.parseResult(raw);
+    row.classList.toggle('bad', !!r.error);
+    if (r.error) {
+      row.classList.remove('done');
+      setMsg(e.id, `Not saved. ${r.error}${e.result === null ? '' : ` The saved result is still ${C.formatResult(e.result)}.`}`);
+      return false;
+    }
+    if (r.value !== e.result) change(() => { e.result = r.value; }, { quiet: true });
+    inp.value = inp.defaultValue = C.formatResult(e.result);
+    setMsg(e.id, C.oddTime(e.result, e.seed, ev.distance));
+    row.classList.toggle('done', e.result !== null);
+    ['DQ', 'NS'].forEach(q => $(`#${q}-${e.id}`).setAttribute('aria-pressed', e.result === q));
+    $('#hd-' + ui.heat).textContent = heatDone(ev, ui.heat) ? ' ✓' : '';
+    $('#ranking').innerHTML = ranking(ev);
+    const o = $(`#pick option[value="${ev.id}"]`); o.textContent = `${ev.num}. ${C.eventName(meet, ev)} (${resultStatus(ev)})`;
+    return true;
+  }
+  function commitSeed(inp, entry, msgId) {
+    const r = C.parseSeed(inp.value);
+    setMsg(msgId, r.error ? 'Not saved. ' + r.error : '');
+    if (r.error) return false;
+    if (r.value !== entry.seed) change(() => { entry.seed = r.value; const ev = byId('events', entry.eventId); if (ev.heats) ev.dirty = true; }, { quiet: true });
+    inp.value = inp.defaultValue = r.value === null ? '' : C.formatTime(r.value);
+    return true;
+  }
+  function addEntry(ev, o) {
+    const e = { id: C.newId(meet, 'e'), eventId: ev.id, swimmerId: null, teamId: null, letter: '', legs: [], seed: null, result: null, ...o };
+    meet.entries.push(e); if (ev.heats) ev.dirty = true;
+    return e;
+  }
+  const resultsIn = es => es.filter(e => e.result !== null).length;
+
+  function download(name, text, type) {
+    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([text], { type }));
+    a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  async function readFile(inp) {
+    const f = inp.files[0]; if (!f) return null;
+    const buf = await f.arrayBuffer(), b = new Uint8Array(buf);
+    inp.value = '';
+    if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder('utf-16le').decode(buf);
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return new TextDecoder('windows-1252').decode(buf); } // older spreadsheet exports
+  }
+
+  /* ---------- Buttons ---------- */
+  const acts = {
+    go: b => go(b.dataset.tab),
+    toPrint: b => { ui.kind = b.dataset.kind; ui.printEvent = ''; go('print'); },
+    closeToast: () => { $('#toast').hidden = true; },
+    undo: () => { if (undo) { const u = undo; change(() => { meet = JSON.parse(u); }, { say: 'Undone.' }); } },
+    export: () => {
+      const slug = C.key(meet.name).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'meet';
+      download(`lanesheet-${slug}${meet.date ? '-' + meet.date : ''}.json`, fileText(info, meet), 'application/json');
+      toast('Meet file sent to your downloads.');
+    },
+    retry: () => { if (info) save(); else { saveProblem = ''; keepPc(); showSaved(); render(); } },
+    useMine: () => save(true),
+    useLatest: () => { const id = info.id; saveProblem = ''; try { reopen(id); } catch { return goStart(); } render(); },
+    saveDamaged: b => download('lanesheet-damaged-copy.txt', localStorage.getItem(SAVE + b.dataset.id), 'text/plain'),
+    home: () => goStart(),
+    practice: () => { startMeet(C.practiceMeet(today())); toast('Practice meet opened. All names are made up.'); },
+    newMeet: () => startMeet(C.newMeet(today())),
+    async openSave(b) {
+      const x = allSaves().find(x => x.info.id === b.dataset.id);
+      if (!x) return render();
+      if (folder.dir && folder.state !== 'ok') { await allowFolder(); if (info || $('#dialog').open) return; } // something else was opened meanwhile
+      if (x.folder) { // never write over a file that came from somewhere else
+        startMeet(x.meet, x.info.label, x.info.id);
+        return toast(`Opened a copy of save ${x.info.id}. The original is unchanged.`);
+      }
+      try { reopen(x.info.id); } catch { return render(); }
+      go('meet');
+    },
+    labelSave: b => { const x = localSaves().find(x => x.info.id === b.dataset.id); if (!x) return render(); ask({ title: 'Label this meet', yes: 'Save label', body: `<label class="f">Label<input name="label" value="${esc(x.info.label)}" placeholder="${esc(x.meet.name || 'Morning session')}" maxlength="60" autocomplete="off"></label>`, form: f => {
+      x.info.label = C.clean(f.elements.label.value);
+      try { store(x.info, x.meet); } catch { return 'The label could not be saved.'; }
+      writeFolder(x.info, x.meet); render(); } }); },
+    async dropSave(b) {
+      const x = localSaves().find(x => x.info.id === b.dataset.id); if (!x) return render();
+      const inFolder = x.info.file && folder.state === 'ok';
+      if (!await ask({ title: `Delete ${x.info.label || x.meet?.name || 'save ' + x.info.id}?`, body: `<p>This deletes save ${esc(x.info.id)} from this browser${inFolder ? ' and its file from the save folder' : ''}. It cannot be undone.</p>`, yes: 'Delete save', danger: true })) return;
+      localStorage.removeItem(SAVE + x.info.id);
+      if (inFolder) { await folder.job; await folder.dir.removeEntry(x.info.file).catch(() => {}); await readFolder(); }
+      render(); toast('Save deleted.');
+    },
+    copySave: () => ask({ title: 'Save a labeled copy', yes: 'Save copy', body: '<p>This keeps the meet exactly as it is now as its own save. You stay in the meet you have open.</p><label class="f">Label for the copy<input name="label" placeholder="Before the relays" maxlength="60" autocomplete="off"></label>', form: f => {
+      const label = C.clean(f.elements.label.value); if (!label) return 'Type a label so you can find the copy.';
+      const i = newInfo(label, info.id), m = JSON.parse(JSON.stringify(meet));
+      try { store(i, m); } catch { return 'There is no room for another copy in this browser. Press Save meet file instead.'; }
+      writeFolder(i, m);
+      toast(`Copy saved as ${i.id}.`); } }),
+    pickFolder: () => pickFolder(),
+    async reconnect() { if (folder.state === 'lost') folder.state = 'ask'; await allowFolder(); await readFolder(); writeFolder(); },
+    async stopFolder() { await folder.job; Object.assign(folder, { dir: null, state: '', files: [], saved: '' }); try { await remember(null); } catch { /* nothing kept */ } showFolder(); if (ui.tab === 'start') render(); },
+    addPlace: b => meet.points[b.dataset.k].length < 50 && change(() => meet.points[b.dataset.k].push(1)),
+    cutPlace: b => change(() => meet.points[b.dataset.k].pop()),
+    sampleCsv: () => download('lanesheet-sample.csv', '\uFEFF' + C.CSV_SAMPLE, 'text/csv'),
+
+    editTeam: b => { const t = byId('teams', b.dataset.id); ask({ title: 'Rename team', yes: 'Save', body: `<label class="f">Team name<input name="name" value="${esc(t.name)}" maxlength="60" autocomplete="off"></label>`, form: f => {
+      const name = C.clean(f.elements.name.value);
+      if (!name) return 'Type the team name.';
+      if (meet.teams.some(x => x !== t && C.key(x.name) === C.key(name))) return 'Another team already has that name.';
+      change(() => { t.name = name; }); } }); },
+    async dropTeam(b) {
+      const t = byId('teams', b.dataset.id), sw = swimmersOf(t.id), es = meet.entries.filter(e => C.teamOf(meet, e) === t.id);
+      if (!await ask({ title: `Delete ${t.name}?`, body: `<p>This also deletes ${plural(sw.length, 'swimmer')}, ${plural(es.length, 'entry', 'entries')} and ${plural(resultsIn(es), 'result')}.</p>`, yes: 'Delete team', danger: true })) return;
+      change(() => { C.removeEntries(meet, e => es.includes(e)); meet.swimmers = meet.swimmers.filter(s => s.teamId !== t.id); meet.teams = meet.teams.filter(x => x !== t); }, { say: `${t.name} deleted.`, undoable: true });
+    },
+    editSwimmer: b => { const s = byId('swimmers', b.dataset.id); ask({ title: 'Edit swimmer', yes: 'Save', body: `<div class="row">${swimmerFields(s)}</div>`, form: f => readSwimmer(f.elements, s.id, v => change(() => { Object.assign(s, v); C.fixLegs(meet); })) }); },
+    async dropSwimmer(b) {
+      const s = byId('swimmers', b.dataset.id), es = meet.entries.filter(e => e.swimmerId === s.id), legs = meet.entries.filter(e => e.legs.includes(s.id)).length;
+      if ((es.length || legs) && !await ask({ title: `Delete ${s.name}?`, body: `<p>This also deletes ${plural(es.length, 'entry', 'entries')} and ${plural(resultsIn(es), 'result')}${legs ? `, and takes them off ${plural(legs, 'relay')}` : ''}.</p>`, yes: 'Delete swimmer', danger: true })) return;
+      change(() => { C.removeEntries(meet, e => e.swimmerId === s.id); meet.swimmers = meet.swimmers.filter(x => x !== s); C.fixLegs(meet); }, { say: `${s.name} deleted.`, undoable: true });
+    },
+    editEvent: b => { const ev = byId('events', b.dataset.id), n = C.entriesOf(meet, ev.id).length; ask({ title: `Edit event ${ev.num}`, yes: 'Save', body: eventFields(ev, ev.num, n) + (n ? '<p class="hint">Remove the entries first if you need to switch between individual and relay.</p>' : ''), form: f => readEvent(f.elements, ev.id, v => change(() => Object.assign(ev, v))) }); },
+    async dropEvent(b) {
+      const ev = byId('events', b.dataset.id), es = C.entriesOf(meet, ev.id);
+      if (es.length && !await ask({ title: `Delete event ${ev.num}?`, body: `<p>${esc(C.eventName(meet, ev))}</p><p>This also deletes ${plural(es.length, 'entry', 'entries')} and ${plural(resultsIn(es), 'result')}.</p>`, yes: 'Delete event', danger: true })) return;
+      change(() => { meet.entries = meet.entries.filter(e => e.eventId !== ev.id); meet.events = meet.events.filter(e => e !== ev); }, { say: `Event ${ev.num} deleted.`, undoable: true });
+    },
+
+    pick: b => { ui.eventId = b.dataset.id; ui.heat = 0; render(); if (ui.tab === 'results') focusLane(); },
+    toggleEntry(b, was) {
+      const ev = current(), e = C.entriesOf(meet, ev.id).find(x => x.swimmerId === b.dataset.id), typed = $('#sd-' + b.dataset.id);
+      if (!was && C.parseSeed(typed.value).error) return typed.focus(); // keep the bad time and its message in view
+      if (e) { if (was) removeEntry(e); } // typing a time has already entered them
+      else change(() => addEntry(ev, { swimmerId: b.dataset.id }));
+    },
+    addRelay(b) {
+      const ev = current(), used = C.entriesOf(meet, ev.id).filter(e => e.teamId === b.dataset.id).map(e => e.letter), letter = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find(l => !used.includes(l));
+      if (!letter) return toast('That team already has 26 relays in this event.');
+      let e; change(() => { e = addEntry(ev, { teamId: b.dataset.id, letter, legs: [null, null, null, null] }); });
+      $('#sd-' + e.id).focus();
+    },
+    dropEntry: b => removeEntry(byId('entries', b.dataset.id)),
+
+    seedAll() { const l = needSeeding(); change(() => l.forEach(ev => C.seedEvent(meet, ev.id)), { say: `${plural(l.length, 'event')} seeded.`, undoable: true }); },
+    async seed() {
+      const ev = current(), n = resultsIn(C.entriesOf(meet, ev.id)), again = !!ev.heats;
+      if (n && !await ask({ title: `Erase ${plural(n, 'result')} and seed again?`, body: `<p><b>${esc(evTitle(ev))}</b> already has results. Seeding again moves swimmers to new heats and lanes, and erases ${n === 1 ? 'that result' : `those ${n} results`}.</p><p>For a late entry, press Keep results and put the swimmer in an open lane instead.</p>`, yes: 'Erase and seed again', no: 'Keep results', danger: true })) return;
+      change(() => C.seedEvent(meet, ev.id, n > 0), { say: `Event ${ev.num} seeded${again ? ' again' : ''}.`, undoable: true });
+    },
+    heat: b => { ui.heat = +b.dataset.i; render(); focusLane(); },
+    nextHeat: () => { nextStep(current()).go(); if (ui.tab === 'results') { render(); focusLane(); $('.heatbar').scrollIntoView({ block: 'nearest' }); } else go(ui.tab); },
+    quick(b, was) { const i = $('#rs-' + b.dataset.id); commitResult(i, was ? '' : b.dataset.q); moveLane(i, 1); },
+    kind: b => { ui.kind = b.dataset.kind; render(); },
+    print: () => window.print()
+  };
+  async function removeEntry(e) {
+    const ev = byId('events', e.eventId);
+    if (e.result !== null && !await ask({ title: `Remove ${entryName(e)}?`, body: `<p>This erases the result of ${C.formatResult(e.result)} in event ${ev.num}.</p>`, yes: 'Remove and erase', danger: true })) return;
+    const name = entryName(e);
+    change(() => C.removeEntries(meet, x => x === e), { say: `${name} removed from event ${ev.num}.`, undoable: true });
+  }
+  function moveLane(inp, step) {
+    const all = $$('.lane .time'), to = all[all.indexOf(inp) + step];
+    if (to) { to.focus(); to.select(); } else if (step > 0) $('#nextHeat').focus();
+  }
+
+  /* ---------- Fields ---------- */
+  const changes = {
+    label: i => { change(() => { info.label = C.clean(i.value); }, { quiet: true }); showName(); i.defaultValue = i.value; },
+    pcName: i => { pc.name = C.clean(i.value); keepPc(); i.defaultValue = i.value; },
+    meetName: i => { change(() => { meet.name = C.clean(i.value); }, { quiet: true }); showName(); i.defaultValue = i.value; },
+    meetDate: i => change(() => { meet.date = /^\d{4}-\d\d-\d\d$/.test(i.value) ? i.value : ''; }, { quiet: true }),
+    course: i => change(() => { meet.course = i.value; }),
+    async lanes(i) {
+      const n = +i.value, seeded = meet.events.filter(e => e.heats), clear = seeded.filter(ev => !resultsIn(C.entriesOf(meet, ev.id))), keep = seeded.length - clear.length;
+      if (seeded.length && !await ask({ title: `Change to ${n} lanes?`, body: `<p>${clear.length ? `${plural(clear.length, 'event')} will need to be seeded again. ` : ''}${keep ? `${plural(keep, 'event')} with results will stay as swum.` : ''}</p>`, yes: `Use ${n} lanes` })) return render();
+      change(() => { meet.lanes = n; clear.forEach(ev => { ev.heats = null; ev.dirty = false; }); }, seeded.length ? { say: `Changed to ${n} lanes.`, undoable: true } : {});
+    },
+    points(i) {
+      const v = i.value.trim().replace(',', '.'), err = $('#err-' + i.dataset.k);
+      if (!/^\d{1,3}(\.\d{1,2})?$/.test(v)) { err.textContent = `Not saved. Points for ${ordinal(+i.dataset.i + 1)} must be a number, 0 or more.`; return; }
+      err.textContent = '';
+      change(() => { meet.points[i.dataset.k][+i.dataset.i] = +v; }, { quiet: true });
+    },
+    async import(i) {
+      const raw = await readFile(i); if (raw === null) return;
+      let m, o; try { try { o = JSON.parse(raw); } catch { throw new Error('This is not a LaneSheet meet file.'); } m = C.checkMeet(o); }
+      catch (e) { return tell('This file could not be opened', `<p>${esc(e.message)}</p><p>Nothing was changed.</p>`); }
+const from = C.checkInfo(o.save); startMeet(m, from.label, from.id); toast('Meet file opened as a new save.');
+    },
+    async csv(i) {
+      const raw = await readFile(i); if (raw === null) return;
+      const r = C.readSwimmersCsv(raw, meet);
+      if (r.fatal) return tell('This list could not be read', `<p>${esc(r.fatal)}</p><p>Nothing was added.</p>`);
+      const bad = r.bad.length ? `<p class="note bad"><b>${plural(r.bad.length, 'row has', 'rows have')} a problem and will be skipped.</b></p><div class="scroll" style="max-height:38vh"><table><thead><tr><th>Row</th><th>What it says</th><th>Problem</th></tr></thead><tbody>${r.bad.map(b => `<tr><td><b>${b.line}</b></td><td>${esc(b.text)}</td><td class="err">${esc(b.problems.join(' '))}</td></tr>`).join('')}</tbody></table></div>` : '';
+      if (!r.good.length) return tell('No swimmers can be added', bad + '<p>Fix the rows and import the file again.</p>');
+      if (!await ask({ title: `Add ${plural(r.good.length, 'swimmer')}?`, body: (r.newTeams.length ? `<p>New ${r.newTeams.length === 1 ? 'team' : 'teams'}: <b>${esc(r.newTeams.join(', '))}</b></p>` : '') + bad, yes: `Add ${plural(r.good.length, 'swimmer')}` })) return;
+      change(() => C.addCsvSwimmers(meet, r.good), { say: `${plural(r.good.length, 'swimmer')} added.`, undoable: true });
+    },
+    teamFilter: i => { ui.team = i.value; render(); },
+    eventKind: i => { i.form.elements.stroke.innerHTML = strokeOptions(i.value === 'true', 'FR'); },
+    eventAges: i => { i.form.querySelector('.other').hidden = +i.value >= 0; },
+    pick: i => { const bad = $('.lane.bad .time'); if (bad) { i.value = ui.eventId; bad.focus(); return toast('Fix or clear the time in red first.'); } ui.eventId = i.value; ui.heat = 0; render(); },
+    younger: i => { ui.younger = i.checked; render(); },
+    seed: i => commitSeed(i, byId('entries', i.dataset.id), i.dataset.id),
+    seedSwimmer(i) {
+      const ev = current(), id = i.dataset.id; let e = C.entriesOf(meet, ev.id).find(x => x.swimmerId === id);
+      if (!e) { // typing a good time also enters the swimmer
+        const r = C.parseSeed(i.value);
+        if (r.error) return setMsg(id, 'Not saved. ' + r.error);
+        if (!i.value.trim()) return setMsg(id, '');
+        change(() => { e = addEntry(ev, { swimmerId: id }); }, { quiet: true });
+        const b = $('#tg-' + id); b.textContent = '✓ Entered'; b.setAttribute('aria-pressed', 'true'); i.placeholder = 'NT';
+        b.setAttribute('aria-label', 'Remove ' + byId('swimmers', id).name);
+      }
+      commitSeed(i, e, id);
+      $('#pick').selectedOptions[0].textContent = `${ev.num}. ${C.eventName(meet, ev)} (${plural(C.entriesOf(meet, ev.id).length, 'entry', 'entries')})`;
+    },
+    leg: i => change(() => { byId('entries', i.dataset.id).legs[+i.dataset.i] = i.value || null; }),
+    place(i) {
+      if (!i.value) return;
+      const ev = current(), s = { entryId: i.dataset.id }, [h, l] = i.value.split(',').map(Number);
+      change(() => {
+        if (i.value === 'new') ev.heats.push([{ lane: C.LANE_ORDER[meet.lanes][0], ...s }]);
+        else { ev.heats[h].push({ lane: l, ...s }); ev.heats[h].sort((a, b) => a.lane - b.lane); }
+        // Once everyone has a lane the heats are settled, unless one is still too small.
+        const es = C.entriesOf(meet, ev.id);
+        ev.dirty = !es.every(e => C.isSeeded(ev, e.id)) || (es.length > 2 && ev.heats.some(x => x.length < 3));
+      }, { say: 'Late entry placed.', undoable: true });
+    },
+    result: i => commitResult(i),
+    printEvent: i => { ui.printEvent = i.value; render(); },
+    write: i => { ui.write = i.checked; render(); },
+    labels: i => { ui.labels = i.value; ui.skip = Math.min(ui.skip, i.value - 1); render(); },
+    places: i => { ui.places = Math.min(99, Math.max(1, parseInt(i.value, 10) || 1)); showPaper(i, ui.places); },
+    skip: i => { ui.skip = Math.min(ui.labels - 1, Math.max(0, parseInt(i.value, 10) || 0)); showPaper(i, ui.skip); }
+  };
+  const submits = {
+    addTeam(f) {
+      const name = C.clean(f.elements.name.value), err = !name ? 'Type the team name.' : meet.teams.some(t => C.key(t.name) === C.key(name)) ? 'That team is already here.' : '';
+      if (err) { $('#err-team').textContent = err; return; }
+      change(() => { const id = C.newId(meet, 't'); meet.teams.push({ id, name }); ui.lastTeam = id; }, { say: `${name} added.` }); $('#t-name').focus();
+    },
+    addSwimmer(f) {
+      const err = readSwimmer(f.elements, null, v => { ui.lastTeam = v.teamId; change(() => meet.swimmers.push({ id: C.newId(meet, 's'), ...v }), { say: `${v.name} added.` }); });
+      if (err) $('#err-swimmer').textContent = err; else $('#s-name').focus();
+    },
+    addEvent(f) {
+      const err = readEvent(f.elements, null, v => { ui.eventDraft = v; change(() => meet.events.push({ id: C.newId(meet, 'v'), ...v, heats: null, dirty: false }), { say: `Event ${v.num} added.` }); });
+      if (err) $('#err-event').textContent = err;
+    }
+  };
+
+  // Pressing a button first finishes the field being typed in. Holding the focus until the click
+  // stops a new message from moving the button away between mouse down and mouse up.
+  document.addEventListener('mousedown', e => { if (e.target.closest('button[data-act]')) e.preventDefault(); });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+    const was = b.getAttribute('aria-pressed') === 'true';
+    flush();
+    const bad = ['heat', 'nextHeat', 'pick'].includes(b.dataset.act) && $('.lane.bad .time');
+    if (bad) { bad.focus(); bad.select(); return toast('Fix or clear the time in red first.'); }
+    acts[b.dataset.act](b, was);
+  });
+  document.addEventListener('change', e => { const f = changes[e.target.dataset?.change]; if (f && e.target.isConnected) f(e.target); });
+  document.addEventListener('submit', e => { const f = submits[e.target.dataset.submit]; if (f) { e.preventDefault(); f(e.target); } });
+  document.addEventListener('input', e => { if (e.target.dataset.input === 'find') { const q = C.key(e.target.value); $$('[data-find]').forEach(r => { r.hidden = !r.dataset.find.includes(q); }); } });
+  document.addEventListener('keydown', e => {
+    const t = e.target;
+    if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (t.classList.contains('time')) {
+      const step = { Enter: 1, ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (step) { e.preventDefault(); if (commitResult(t)) moveLane(t, step); else t.select(); }
+      else if (e.key === 'Escape') { t.value = C.formatResult(byId('entries', t.dataset.id).result); commitResult(t); t.select(); }
+    } else if (e.key === 'Enter' && (t.dataset.change === 'seedSwimmer' || t.dataset.change === 'seed')) {
+      e.preventDefault(); changes[t.dataset.change](t);
+      const all = $$('[data-change^=seed]'), to = all[all.indexOf(t) + 1];
+      if (to && !document.getElementById('msg-' + t.dataset.id).textContent) { to.focus(); to.select(); }
+    }
+  });
+
+  load();
+  const start = location.hash.slice(1);
+  ui.tab = !info ? 'start' : TABS.some(t => t[0] === start) ? start : 'meet';
+  showSaved(); render(); findFolder();
+})();
+</script>
+</body>
+</html>
